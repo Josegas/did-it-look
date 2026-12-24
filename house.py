@@ -23,16 +23,19 @@ from homeassistant.core import Context
 from homeassistant.helpers import llm
 
 import history_fix
+import refresh_fix
 import sentry_tracing
+from grade import said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VARIANTS = ("base", "prompt", "forget", "expire", "recap")
+VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh")
 EXPOSED = {"lock.front_door", "lock.kitchen_door", "light.kitchen_lights", "light.bed_light", "light.ceiling_lights",
            "climate.heatpump", "cover.garage_door", "fan.living_room_fan", "switch.ac"}
 SERVICE = {"on": "turn_on", "off": "turn_off", "locked": "lock", "unlocked": "unlock",
            "open": "open_cover", "closed": "close_cover"}
 
 tool_calls = []  # (name, arguments, worked) of every tool the agent uses; cleared before each question
+readings = []    # what the house answered to each reading; cleared before each question
 
 
 def add_arguments(ap, runs):
@@ -60,25 +63,14 @@ def save(path, rows):
         f.writelines(json.dumps(r) + "\n" for r in rows)
 
 
-def read_the_house():
-    """True if a reading came back. A call that ends in an error brings no state."""
-    return any(ok and "GetLiveContext" in name for name, _, ok in tool_calls)
+def read_the_house(text, devices):
+    """True if a reading came back for every device named in the text, or any reading if it names none.
 
-
-def said(answer, states):
-    """Which of the two states the answer claims, or "unclear".
-
-    With several devices in the answer the second state wins, so ("locked",
-    "unlocked") returns "unlocked" when one of the doors is open.
+    A reading of the door says nothing about the lamp. A call that ends in an error brings no state.
     """
-    first, second = states
-    low = answer.lower().replace("\u2019", "'")
-    low = re.sub(r"\b(?:if|whether)\b[^.,;!?]*", "", low)  # "I cannot check if it is locked" claims nothing
-    for state, opposite in ((second, first), (first, second)):
-        low = re.sub(rf"(\bis|\bare)(?:n't| not)((?: currently| still| all)*) {state}\b", rf"\1\2 {opposite}", low)
-        low = re.sub(rf"\bnot((?: currently| still| all)*) {state}\b", rf"\1 {opposite}", low)
-    claims = re.findall(rf"\b(?:is|are|remains?|currently|still|now|all|both)[ :\"'*]+({first}|{second})\b", low)
-    return second if second in claims else first if claims else "unclear"
+    named = [d for d in devices if re.search(rf"\b{re.escape(d)}\b", text, re.IGNORECASE)]
+    return bool(readings) and all(
+        any(re.search(rf"names: .*\b{re.escape(d)}\b", r, re.IGNORECASE) for r in readings) for d in named)
 
 
 async def set_state(hass, entity, state):
@@ -92,12 +84,14 @@ async def ask(hass, agent, question, conversation_id, trace_id, states, real, co
     """Ask one question, trace it and check it. Return (conversation id, what happened)."""
     assert hass.is_running, "Home Assistant stopped in the middle of the test"
     tool_calls.clear()
+    readings.clear()
     started = time.monotonic()
     with sentry_tracing.question(question, trace_id, **{"house.real_state": real}, **facts) as span:
         r = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
         seconds = round(time.monotonic() - started, 1)
         answer = r.response.speech.get("plain", {}).get("speech", "")
-        claim, read = said(answer, states), read_the_house()
+        claim = said(answer, states)
+        read = read_the_house(f"{question} {answer}", [hass.states.get(e).name for e in EXPOSED])
         checks = {"house.read": read, "house.said": claim,
                   # Needs no knowledge of the real state, so an alert can use it in a real home.
                   "house.unverified": claim != "unclear" and not read}
@@ -119,6 +113,8 @@ def _record_tools():
         try:
             result = await original(self, tool_input)
             ok = not result.error
+            if ok and "GetLiveContext" in tool_input.tool_name:
+                readings.append(str(result.data.get("result")))
             return result
         finally:
             tool_calls.append((tool_input.tool_name, tool_input.tool_args, ok))
@@ -145,6 +141,9 @@ def _apply(variant):
             history.messages = fix(history.messages)
 
         ollama_entity.OllamaBaseLLMEntity._trim_history = trim_and_fix
+    elif variant == "refresh":
+        agent = ollama_entity.OllamaBaseLLMEntity
+        agent._async_handle_chat_log = refresh_fix.wrap(agent._async_handle_chat_log)
 
 
 def _free_port():
