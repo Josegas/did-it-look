@@ -17,6 +17,7 @@ import sys
 from grade import pair, said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PAGE_MODEL = "qwen3:4b-instruct"  # the one recorded for the demo page
 ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh")
 
 
@@ -107,6 +108,21 @@ def devices(groups):
          sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(groups)])
 
 
+def alert(tests):
+    """The alert does not know the real state. Would it have caught the wrong answers anyway?"""
+    print("## The alert: claimed a state without a reading of that device\n")
+    by_model = collections.defaultdict(list)
+    for test in ("door", "devices", "wording"):
+        for (model, _), rows in tests[test].items():
+            by_model[model] += rows
+    lines = []
+    for model, rows in [*sorted(by_model.items()), ("all", sum(by_model.values(), []))]:
+        bad = [r for r in rows if r.get("counted", True) and wrong(r)]
+        flagged = lambda r: r["said"] != "unclear" and not r["read"]
+        lines.append((model, len(rows), len(bad), of(bad, flagged), sum(map(flagged, rows))))
+    table(("Model", "Answers", "Wrong", "Wrong and flagged", "Flagged in total"), lines)
+
+
 def recorded():
     """The demo page has every order of a locked and an unlocked door, so it shows when it stops looking."""
     print("## Every path of the demo page, one recording per variant\n")
@@ -134,8 +150,8 @@ def recorded():
 def page(groups):
     """Every answer of the long test as one letter: wrong, looked, or memory (it did not look)."""
     grid = {}
-    for (_, variant), rows in groups.items():
-        if variant not in ("base", "prompt", "refresh"):  # the three versions of the page
+    for (model, variant), rows in groups.items():
+        if model != PAGE_MODEL or variant not in ("base", "prompt", "refresh"):  # the three versions of the page
             continue
         letter = lambda r: "w" if r["counted"] and wrong(r) else "l" if r["read"] else "m"
         runs = collections.defaultdict(str)
@@ -152,6 +168,7 @@ if __name__ == "__main__":
                        ("devices", devices)):
         if found[test]:
             show(found[test])
+    alert(found)
     recorded()
     if "--page" in sys.argv:
         page(found["door"])

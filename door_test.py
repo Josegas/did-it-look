@@ -10,6 +10,7 @@ Usage:
   python door_test.py --variant forget --runs 30
   python door_test.py --variant expire --runs 30
   python door_test.py --variant recap  --runs 30
+  python door_test.py --variant refresh --runs 30
 
 Each measurement goes to its own file in results/, saved after every run.
 Add --sentry to also send every question to Sentry Agent Tracing.

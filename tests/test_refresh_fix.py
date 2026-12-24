@@ -78,6 +78,13 @@ class Refresh(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([c.content for c in house.log.content if c.role == "assistant" and c.content],
                          ["It is locked.", "It is unlocked.", "It is locked."])
 
+    async def test_if_nothing_changed_the_model_gets_the_same_conversation(self):
+        house = House()
+        for _ in range(3):
+            await house.ask()
+        seen = lambda contents: [(c.role, c.result.data if c.role == "tool_result" else c.content) for c in contents]
+        self.assertEqual(seen(house.sent), seen(house.log.content[:len(house.sent)]))
+
     async def test_one_reading_per_question(self):
         house = House()
         for _ in range(4):
