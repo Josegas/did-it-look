@@ -7,11 +7,15 @@ the readings it was based on are still the same. Nothing else is removed, so
 
 It works on Home Assistant's own chat log, before it is turned into messages for
 the model.
+
+A reading can also fail because the model asks for the area "Front Door", which is
+a device. It may repeat that mistake until the end of the conversation, so when an
+area does not exist, the code looks for a device with that name.
 """
 import dataclasses
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import llm
+from homeassistant.helpers import area_registry as ar, intent, llm
 
 READ_TOOL = "GetLiveContext"
 
@@ -51,6 +55,24 @@ async def refresh(log):
             continue
         content.append(c)
     return content + log.content[question:], fresh
+
+
+def wrap_tool(async_call):
+    """Wrap the tool that reads the house. If the area does not exist, look for a device with that name.
+
+    If there is none, or the model named a different device, it gets the same error as always.
+    """
+    async def read_by_name(self, hass, tool_input, llm_context):
+        result, args = await async_call(self, hass, tool_input, llm_context), dict(tool_input.tool_args)
+        area = str(args.pop("area", None) or "").strip()
+        if not result.error or not area or any(intent.find_areas(area, ar.async_get(hass))):
+            return result
+        args["name"] = str(args.get("name") or area)
+        if area.lower() not in args["name"].lower():
+            return result  # the front door says nothing about the back door
+        found = await async_call(self, hass, dataclasses.replace(tool_input, tool_args=args), llm_context)
+        return result if found.error else found
+    return read_by_name
 
 
 def wrap(handle_chat_log):

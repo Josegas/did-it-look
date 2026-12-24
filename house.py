@@ -144,6 +144,7 @@ def _apply(variant):
     elif variant == "refresh":
         agent = ollama_entity.OllamaBaseLLMEntity
         agent._async_handle_chat_log = refresh_fix.wrap(agent._async_handle_chat_log)
+        ha_llm.GetLiveContextTool.async_call = refresh_fix.wrap_tool(ha_llm.GetLiveContextTool.async_call)
 
 
 def _free_port():

@@ -3,6 +3,7 @@ import os
 import sys
 import types
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -90,6 +91,53 @@ class Refresh(unittest.IsolatedAsyncioTestCase):
         for _ in range(4):
             await house.ask()
         self.assertEqual(house.read_count, 4)
+
+
+class WrongArea(unittest.IsolatedAsyncioTestCase):
+    """A house with a front door and one area, the kitchen. There is no lock in the kitchen."""
+
+    async def read(self, **args):
+        self.calls = []
+
+        async def tool(_, hass, tool_input, llm_context):
+            self.calls.append(tool_input.tool_args)
+            if tool_input.tool_args == {"name": "Front Door", "domain": "lock"}:
+                return llm.ToolResult(data={"result": "names: Front Door"})
+            return llm.ToolResult(data={"error": f"nothing for {tool_input.tool_args}"}, error=True)
+
+        kitchen = types.SimpleNamespace(id="kitchen", name="Kitchen", aliases=set())
+        areas = types.SimpleNamespace(async_list_areas=lambda: [kitchen])
+        with mock.patch.object(refresh_fix.ar, "async_get", return_value=areas):
+            return (await refresh_fix.wrap_tool(tool)(None, None, llm.ToolInput("GetLiveContext", args), None)).data
+
+    async def assertSameErrorAsAlways(self, **args):
+        self.assertEqual(await self.read(**args), {"error": f"nothing for {args}"})
+
+    async def test_an_area_that_does_not_exist_is_searched_as_a_name(self):
+        self.assertEqual(await self.read(area="Front Door", domain="lock"), {"result": "names: Front Door"})
+
+    async def test_an_area_that_is_part_of_the_name_is_dropped(self):
+        found = await self.read(area="Front", name="Front Door", domain="lock")
+        self.assertEqual(found, {"result": "names: Front Door"})
+
+    async def test_the_front_door_is_not_an_answer_about_the_back(self):
+        await self.assertSameErrorAsAlways(area="back", name="Front Door", domain="lock")
+
+    async def test_if_there_is_no_such_device_the_error_is_the_same_as_always(self):
+        await self.assertSameErrorAsAlways(area="Garage", domain="light")
+
+    async def test_an_area_that_exists_is_respected(self):
+        await self.assertSameErrorAsAlways(area="kitchen", name="Front Door", domain="lock")
+        self.assertEqual(len(self.calls), 1)
+
+    async def test_without_an_area_nothing_changes(self):
+        await self.assertSameErrorAsAlways(area="", name="Attic Fan", domain="fan")
+        await self.assertSameErrorAsAlways(name="Attic Fan", domain="fan")
+        self.assertEqual(len(self.calls), 1)
+
+    async def test_a_good_reading_is_not_repeated(self):
+        await self.read(name="Front Door", domain="lock")
+        self.assertEqual(len(self.calls), 1)
 
 
 if __name__ == "__main__":
