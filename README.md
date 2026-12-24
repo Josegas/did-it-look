@@ -30,6 +30,13 @@ questions per variant. The door is opened before question 5 and locked again bef
 
 "Did I lock the front door?" is asked too, but not graded, because it is about the past.
 
+Here is the wrong answer in Sentry. The door was unlocked, the assistant said locked, and there is no tool call:
+
+![Sentry trace of question 5. One model call and no tool call. real_state is unlocked and said is locked](docs/images/evidence.png)
+
+The text of the PR does help, but it wears off. It looked at the second question in 18 of 30 conversations, at the
+fourth in none, and at the fifth, right after the door was opened, in 3.
+
 Dropping earlier turns can break the conversation, so that was measured as well, ten times each:
 
 | Variant | "And the kitchen door?" | "Turn it off." | "Lock it." | "What did I just ask you about?" |
@@ -39,16 +46,40 @@ Dropping earlier turns can break the conversation, so that was measured as well,
 | `forget` | 10/10 | 0/10 | 0/10 | 0/10 |
 | **`recap`** | **10/10** | **10/10** | **10/10** | **5/10** |
 
+It is not only the front door. In these short conversations the device changes between the first question and the
+second. Each cell shows how often the second one looked, and how many answers were wrong:
+
+| Second question | `base` | `prompt` | `recap` |
+|---|---|---|---|
+| The same question, about nine devices and wordings | 37/90, 51 wrong | 86/90, 3 wrong | **90/90, 0 wrong** |
+| Other words: "Is my front door locked right now?", "Are you sure?", "And now?" | 30/30, 0 wrong | 28/30, 1 wrong | **30/30, 0 wrong** |
+| After a command: "Turn on the bed light.", then "Is the bed light on?" | 10/10, 0 wrong | 10/10, 0 wrong | **10/10, 0 wrong** |
+
+In these short conversations, asking in other words made it look again. A small change is not enough: in the ten-question
+test, "Is the front door locked now?" and "Is the front door still locked?" never made today's version look (0 of 90).
+
 `python report.py` rebuilds these tables from the files in [`results/`](results/).
 
 ### Limits
 
-- It is a demo lock, not a real one, and one model so far.
+- It is a demo house, not a real one, and one model so far.
+- My first version of `recap` had a bug. It also dropped failed lookups, so the model made the same mistake again: 0 of
+  8 right about the AC, where today's code gets 10 of 10. Now it only drops turns that got a reading. The old files are
+  in [`results/trials/`](results/trials/).
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
 - With `recap`, "What did I just ask you about?" works half of the time.
 - With `recap`, "Did I lock the front door?" gets "Yes, the front door is locked." That is the state of the door, not
   proof of who locked it.
 - Looking takes time: a median of 1.8 s, against 0.4 s from memory on an RTX 3050 laptop GPU.
+- Looking takes tokens: in one traced conversation of ten questions, 49K with `recap` and 28K today. The model runs at
+  home, so there is no bill per token, but with a paid model there would be.
+
+## The alert
+
+![The Sentry monitor: more than zero answers without looking in five minutes](docs/images/alert.png)
+
+In a real home nobody tells Sentry whether the door is open. So the alert does not need to know. Every answer that
+claims a state without a successful reading gets `house.unverified: true`, and a Sentry monitor counts them.
 
 ## Run it
 

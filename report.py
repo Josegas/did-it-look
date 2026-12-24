@@ -26,7 +26,7 @@ def load():
 
 
 def table(head, rows):
-    print("| " + " | ".join(head) + " |\n|" + "---|" * len(head))
+    print("| " + " | ".join(map(str, head)) + " |\n|" + "---|" * len(head))
     for row in rows:
         print("| " + " | ".join(map(str, row)) + " |")
     print()
@@ -67,19 +67,30 @@ def followup(groups):
 
 
 def wording(groups):
-    print("## Other devices and other words, second question\n")
+    """The first question always looks, so only the second one is shown."""
+    print("## Other devices and other words, second question: looked, wrong\n")
+    for model in dict.fromkeys(m for m, _ in groups):
+        variants = [v for v in ORDER if (model, v) in groups]
+        second = {v: [r for r in groups[model, v] if r["n"] == 2] for v in variants}
+        cases = list(dict.fromkeys(r["case"] for rows in second.values() for r in rows))
+        cell = lambda rows: f"{of(rows, lambda r: r['read'])}, {sum(map(wrong, rows))} wrong"
+        print(f"{model}\n")
+        table(("Case", *(f"`{v}`" for v in variants)), [
+            *((case, *(cell([r for r in second[v] if r["case"] == case]) for v in variants)) for case in cases),
+            ("all", *(cell(second[v]) for v in variants))])
+
+
+def by_question(groups):
+    print("## The front door, times it looked at each question\n")
+    lines = []
     for (model, variant), rows in ordered(groups):
-        second = [r for r in rows if r["n"] == 2]
-        cases = list(dict.fromkeys(r["case"] for r in second))
-        print(f"{model}, `{variant}`\n")
-        table(("Case", "Looked", "Right", "Wrong", "No clear answer"), [
-            (case, *(of([r for r in second if r["case"] == case], test) for test in (
-                lambda r: r["read"], lambda r: r["correct"], wrong, lambda r: r["said"] == "unclear")))
-            for case in cases])
+        lines.append((model, f"`{variant}`", *(
+            of([r for r in rows if r["n"] == n], lambda r: r["read"]) for n in sorted({r["n"] for r in rows}))))
+    table(("Model", "Variant", *range(1, len(lines[0]) - 1)), lines)
 
 
 if __name__ == "__main__":
     found = load()
-    for show in (door, followup, wording):
-        if found[show.__name__]:
-            show(found[show.__name__])
+    for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording)):
+        if found[test]:
+            show(found[test])
