@@ -8,6 +8,9 @@ from the old reading. If someone opened the door in between, you hear "Yes, the 
 
 The answer sounds perfect, so nobody notices. In a trace it is obvious: the step that reads the lock is missing.
 
+**[Try it](https://josegas.github.io/did-it-look/)**: ask about the door, unlock it and ask again. The page plays back
+answers recorded from a real Home Assistant, so there is nothing to install.
+
 This repository has:
 
 - a test that asks a real Home Assistant, moves the lock by hand and checks two things: did it look, and was it right
@@ -46,6 +49,11 @@ Dropping earlier turns can break the conversation, so that was measured as well,
 | `forget` | 10/10 | 0/10 | 0/10 | 0/10 |
 | **`recap`** | **10/10** | **10/10** | **10/10** | **5/10** |
 
+It fails in the dangerous direction. The [demo page](https://josegas.github.io/did-it-look/) has one recording of every
+order of a locked and an unlocked door, 62 answers per variant. Today's version looked again 14 of 14 times after saying
+"unlocked", but only 8 of 46 times after saying "locked". It was wrong 19 times, and all 19 said "locked" while the door
+was unlocked. `prompt` was wrong 3 times and `recap` none.
+
 It is not only the front door. In these short conversations the device changes between the first question and the
 second. Each cell shows how often the second one looked, and how many answers were wrong:
 
@@ -67,7 +75,10 @@ test, "Is the front door locked now?" and "Is the front door still locked?" neve
   8 right about the AC, where today's code gets 10 of 10. Now it only drops turns that got a reading. The old files are
   in [`results/trials/`](results/trials/).
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
-- With `recap`, "What did I just ask you about?" works half of the time.
+- With `recap`, "What did I just ask you about?" works half of the time. One more sentence in the note, "This note is a
+  reminder, not a question.", made it 10 of 10. It also made the lock readings fall from 300 to 274 of 300, because in 4
+  of 30 conversations the model decided that it could not read the house. I left the sentence out. Those files are in
+  [`results/trials/`](results/trials/) too, with `extra-sentence` in the name.
 - With `recap`, "Did I lock the front door?" gets "Yes, the front door is locked." That is the state of the door, not
   proof of who locked it.
 - Looking takes time: a median of 1.8 s, against 0.4 s from memory on an RTX 3050 laptop GPU.
@@ -79,7 +90,10 @@ test, "Is the front door locked now?" and "Is the front door still locked?" neve
 ![The Sentry monitor: more than zero answers without looking in five minutes](docs/images/alert.png)
 
 In a real home nobody tells Sentry whether the door is open. So the alert does not need to know. Every answer that
-claims a state without a successful reading gets `house.unverified: true`, and a Sentry monitor counts them.
+claims a state without a successful reading gets `house.unverified: true`, and a Sentry monitor counts them. When it
+finds one, it sends an email:
+
+<img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
 
 ## Run it
 
@@ -110,6 +124,7 @@ To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and ad
 | `history_fix.py` | the fixes |
 | `sentry_tracing.py` | the spans sent to Sentry |
 | `report.py` | the tables above |
+| `record_demo.py` | records the answers of the [demo page](docs/) |
 
 ## Credits
 

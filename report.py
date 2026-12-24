@@ -89,8 +89,26 @@ def by_question(groups):
     table(("Model", "Variant", *range(1, len(lines[0]) - 1)), lines)
 
 
+def recorded():
+    """The demo page has every order of a locked and an unlocked door, so it shows when it stops looking."""
+    print("## Every path of the demo page, one recording per variant\n")
+    real, lines = {"L": "locked", "U": "unlocked"}, []
+    for variant in ORDER:
+        path = os.path.join(HERE, "docs", "recorded", f"{variant}.js")
+        if not os.path.exists(path):
+            continue
+        with open(path) as f:
+            tree = json.loads(f.read().split(" = ", 1)[1].rstrip(";\n"))["tree"]
+        after = {s: [t for p, t in tree.items() if len(p) > 1 and tree[p[:-1]]["said"] == s] for s in real.values()}
+        lines.append((f"`{variant}`", *(of(after[s], lambda t: t["looked"]) if after[s] else "-" for s in real.values()),
+                      *(sum(t["said"] == s and real[p[-1]] != s for p, t in tree.items()) for s in real.values())))
+    table(("Variant", 'Looked after saying "locked"', 'after saying "unlocked"', 'Wrong: said "locked"',
+           'Wrong: said "unlocked"'), lines)
+
+
 if __name__ == "__main__":
     found = load()
     for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording)):
         if found[test]:
             show(found[test])
+    recorded()

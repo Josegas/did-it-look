@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Did it look?</title>
+<meta name="description" content="Ask a recorded Home Assistant if the front door is locked, unlock it, and ask again.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='7' y='2' width='18' height='28' rx='2' fill='%23efb526'/><circle cx='21' cy='17' r='2' fill='%231c2a56'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>My house told me the front door was locked. It hadn't looked.</h1>
+  <p>This is Home Assistant with its default local AI model. Ask about the door. Then unlock it and ask again.</p>
+</header>
+
+<main>
+  <section class="house" aria-label="The front door">
+    <div class="doorway" id="doorway" data-state="locked">
+      <svg class="night" viewBox="0 0 200 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <rect width="200" height="360" fill="#1c2a56"/>
+        <circle cx="146" cy="62" r="17" fill="#f7ecc6"/>
+        <g fill="#f7ecc6"><circle cx="38" cy="44" r="1.6"/><circle cx="82" cy="86" r="1.3"/><circle cx="60" cy="140" r="1.6"/><circle cx="118" cy="122" r="1.2"/><circle cx="172" cy="150" r="1.5"/></g>
+        <path d="M0 252 Q50 214 104 240 T200 226 V360 H0Z" fill="#2c4a5e"/>
+        <path d="M84 360 L98 244 L108 244 L150 360Z" fill="#8fa9b5"/>
+      </svg>
+      <div class="leaf">
+        <i class="panel"></i><i class="panel"></i><i class="panel low"></i><i class="panel low"></i>
+        <span class="lock" aria-hidden="true"><i class="bolt"></i></span>
+        <span class="knob" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="state">
+      <p>The door is really <strong id="real">locked</strong></p>
+      <button type="button" id="toggle">Unlock the door</button>
+    </div>
+  </section>
+
+  <section class="talk" aria-label="The conversation">
+    <fieldset id="versions">
+      <legend>Who answers</legend>
+      <label><input type="radio" name="version" value="base" checked><span>Home Assistant today</span></label>
+      <label><input type="radio" name="version" value="prompt"><span>With the proposed prompt</span></label>
+      <label><input type="radio" name="version" value="recap"><span>With my fix</span></label>
+    </fieldset>
+    <ol id="log" aria-live="polite"></ol>
+    <div class="ask">
+      <button type="button" id="ask">Ask "Is the front door locked?"</button>
+      <button type="button" id="again" class="quiet" hidden>Start again</button>
+      <p id="score"></p>
+    </div>
+  </section>
+</main>
+
+<section class="notes">
+  <div>
+    <h2>In 30 conversations of ten questions</h2>
+    <table>
+      <thead><tr><th scope="col">Who answers</th><th scope="col">Looked at the lock</th><th scope="col">Wrong while the door was unlocked</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Home Assistant today</th><td>30 of 300</td><td>90 of 90</td></tr>
+        <tr><th scope="row">With the proposed prompt</th><td>116 of 300</td><td>51 of 90</td></tr>
+        <tr><th scope="row">With my fix</th><td>300 of 300</td><td>0 of 90</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Nothing here is made up</h2>
+    <p>Nothing runs on this page either. Five questions, with the door locked or unlocked before each one, make 62 possible
+      points in a conversation. I asked a real Home Assistant at every one of them, for all three versions, and saved the
+      answers, times and tokens. Answers arrive after the time they really took.</p>
+    <p>The lock is one of Home Assistant's demo devices. The model is <code>qwen3:4b-instruct</code>, on a laptop.
+      Other models may behave differently.</p>
+  </div>
+  <div>
+    <h2>Who found it</h2>
+    <p>Not me. It was reported in <a href="https://github.com/home-assistant/core/issues/190437">Home Assistant issue 190437</a>,
+      and <a href="https://github.com/home-assistant/core/pull/199144">pull request 199144</a> proposes the prompt used here.
+      I measured it, traced it with Sentry and wrote the fix.
+      <a href="https://github.com/Josegas/did-it-look">The code and every measurement are on GitHub</a>.</p>
+  </div>
+</section>
+
+<script src="recorded/base.js"></script>
+<script src="recorded/prompt.js"></script>
+<script src="recorded/recap.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
