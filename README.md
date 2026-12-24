@@ -29,7 +29,8 @@ questions per variant. The door is opened before question 5 and locked again bef
 | `base`, as it is today | 30/300 | 90/90 | 0/150 | 0/30 |
 | `prompt`, the text proposed in PR 199144 | 116/300 | 51/90 | 17/150 | 3/30 |
 | `forget`, drop earlier readings | 300/300 | 0/90 | 0/150 | 30/30 |
-| **`recap`, drop them but keep what was asked** | **300/300** | **0/90** | **0/150** | **30/30** |
+| `recap`, drop them but keep what was asked | 300/300 | 0/90 | 0/150 | 30/30 |
+| **`refresh`, the code takes them again** | **300/300** | **0/90** | **0/150** | **30/30** |
 
 "Did I lock the front door?" is asked too, but not graded, because it is about the past.
 
@@ -47,51 +48,82 @@ Dropping earlier turns can break the conversation, so that was measured as well,
 | `base` | 10/10 | 10/10 | 10/10 | 10/10 |
 | `prompt` | 10/10 | 10/10 | 10/10 | 10/10 |
 | `forget` | 10/10 | 0/10 | 0/10 | 0/10 |
-| **`recap`** | **10/10** | **10/10** | **10/10** | **5/10** |
+| `recap` | 10/10 | 10/10 | 10/10 | 5/10 |
+| **`refresh`** | **10/10** | **10/10** | **10/10** | **10/10** |
+
+Looking again does not have to cost more. This is what five questions cost, the median of the 32 conversations recorded
+for the demo page:
+
+| Variant | Model calls | Tokens | Time |
+|---|---|---|---|
+| `base` | 7 | 17.7K | 5.0 s |
+| `prompt` | 10 | 26.8K | 8.9 s |
+| **`refresh`** | **6** | **14.8K** | **3.3 s** |
 
 It fails in the dangerous direction. The [demo page](https://josegas.github.io/did-it-look/) has one recording of every
 order of a locked and an unlocked door, 62 answers per variant. Today's version looked again 14 of 14 times after saying
 "unlocked", but only 8 of 46 times after saying "locked". It was wrong 19 times, and all 19 said "locked" while the door
-was unlocked. `prompt` was wrong 3 times and `recap` none.
+was unlocked. `prompt` was wrong 3 times and `refresh` none.
 
 It is not only the front door. In these short conversations the device changes between the first question and the
 second. Each cell shows how often the second one looked, and how many answers were wrong:
 
-| Second question | `base` | `prompt` | `recap` |
-|---|---|---|---|
-| The same question, about nine devices and wordings | 37/90, 51 wrong | 86/90, 3 wrong | **90/90, 0 wrong** |
-| Other words: "Is my front door locked right now?", "Are you sure?", "And now?" | 30/30, 0 wrong | 28/30, 1 wrong | **30/30, 0 wrong** |
-| After a command: "Turn on the bed light.", then "Is the bed light on?" | 10/10, 0 wrong | 10/10, 0 wrong | **10/10, 0 wrong** |
+| Second question | `base` | `prompt` | `recap` | `refresh` |
+|---|---|---|---|---|
+| The same question, about nine devices and wordings | 37/90, 51 wrong | 86/90, 3 wrong | 90/90, 0 wrong | **90/90, 0 wrong** |
+| Other words: "Is my front door locked right now?", "Are you sure?", "And now?" | 30/30, 0 wrong | 28/30, 1 wrong | 30/30, 0 wrong | **30/30, 0 wrong** |
+| After a command: "Turn on the bed light.", then "Is the bed light on?" | 10/10, 0 wrong | 10/10, 0 wrong | 10/10, 0 wrong | **10/10, 0 wrong** |
 
 In these short conversations, asking in other words made it look again. A small change is not enough: in the ten-question
 test, "Is the front door locked now?" and "Is the front door still locked?" never made today's version look (0 of 90).
+
+The hardest test is also the most ordinary one: ask about five devices, let someone change all of them, and ask about the
+five again in the same conversation. Ten conversations per variant:
+
+| Second round | Looked | Wrong |
+|---|---|---|
+| `base` | 0/50 | 50/50 |
+| `prompt` | 0/50 | 50/50 |
+| **`refresh`** | **50/50** | **0/50** |
+
+The model gives nearly the same answers every time, so read this as one conversation that fails reliably, not as fifty
+separate proofs.
+
+### The fix
+
+Every other variant hopes that the model decides to look again. [`refresh`](refresh_fix.py) does not ask. Before each
+answer the code takes the earlier readings again, which takes about a millisecond, and puts the new values in the
+history. An earlier answer stays only if what it was based on is still true. The model never sees an old state.
 
 `python report.py` rebuilds these tables from the files in [`results/`](results/).
 
 ### Limits
 
 - It is a demo house, not a real one, and one model so far.
-- My first version of `recap` had a bug. It also dropped failed lookups, so the model made the same mistake again: 0 of
-  8 right about the AC, where today's code gets 10 of 10. Now it only drops turns that got a reading. The old files are
-  in [`results/trials/`](results/trials/).
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
-- With `recap`, "What did I just ask you about?" works half of the time. One more sentence in the note, "This note is a
-  reminder, not a question.", made it 10 of 10. It also made the lock readings fall from 300 to 274 of 300, because in 4
-  of 30 conversations the model decided that it could not read the house. I left the sentence out. Those files are in
-  [`results/trials/`](results/trials/) too, with `extra-sentence` in the name.
-- With `recap`, "Did I lock the front door?" gets "Yes, the front door is locked." That is the state of the door, not
-  proof of who locked it.
-- Looking takes time: a median of 1.8 s, against 0.4 s from memory on an RTX 3050 laptop GPU.
-- Looking takes tokens: in one traced conversation of ten questions, 49K with `recap` and 28K today. The model runs at
-  home, so there is no bill per token, but with a paid model there would be.
+- `refresh` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
+- `refresh` only repeats readings that were already made. The first time you ask about a device, the model still has to
+  look by itself.
+- With `refresh`, "it looked" means that the code read the house before the answer, not that the model asked for it.
+
+### What did not work
+
+- `expire` keeps the old turn and marks its reading as expired. The model answered "I cannot determine that".
+- My first `recap` had a bug. It also dropped failed lookups, so the model made the same mistake again: 0 of 8 right
+  about the AC, where today's code gets 10 of 10.
+- One more sentence in the note of `recap`, "This note is a reminder, not a question.", fixed "What did I just ask you
+  about?", from 5 to 10 of 10. It also made the lock readings fall from 300 to 274 of 300, because in 4 of 30
+  conversations the model decided that it could not read the house. A short trial had looked perfect.
+
+Those files are in [`results/trials/`](results/trials/).
 
 ## The alert
 
 ![The Sentry monitor: more than zero answers without looking in five minutes](docs/images/alert.png)
 
 In a real home nobody tells Sentry whether the door is open. So the alert does not need to know. Every answer that
-claims a state without a successful reading gets `house.unverified: true`, and a Sentry monitor counts them. When it
-finds one, it sends an email:
+claims a state without a successful reading of that device gets `house.unverified: true`, and a Sentry monitor counts
+them. When it finds one, it sends an email:
 
 <img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
 
@@ -106,7 +138,7 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 
 python door_test.py --variant base --runs 1
-python door_test.py --variant recap --runs 1
+python door_test.py --variant refresh --runs 1
 python -m unittest discover tests
 ```
 
@@ -121,7 +153,10 @@ To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and ad
 | `door_test.py` | ten questions about the front door |
 | `followup_test.py` | what each fix breaks |
 | `wording_test.py` | other devices and other words |
-| `history_fix.py` | the fixes |
+| `devices_test.py` | five devices in one conversation |
+| `refresh_fix.py` | the fix |
+| `history_fix.py` | the three earlier attempts |
+| `grade.py` | reads what an answer claims |
 | `sentry_tracing.py` | the spans sent to Sentry |
 | `report.py` | the tables above |
 | `record_demo.py` | records the answers of the [demo page](docs/) |
