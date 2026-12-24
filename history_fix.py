@@ -1,7 +1,8 @@
 """Three ways to stop the model from answering with an old reading of the house.
 
 They work on the list of messages right before it is sent to the model. Earlier
-turns that did not read the house are never touched.
+turns that did not get a reading are never touched. That includes a call that
+ended in an error: it has no old state, and without it the model repeats the mistake.
 
   forget  removes the whole earlier turn
   expire  keeps the question and the tool call, marks the result as expired and
@@ -29,7 +30,16 @@ def _split(messages):
 
 
 def _read_the_house(turn):
-    return any(READ_TOOL in call.function.name for m in turn for call in m.tool_calls or ())
+    names = [call.function.name for m in turn for call in m.tool_calls or ()]
+    results = [m.content or "" for m in turn if m.role == "tool"]  # in the same order as the calls
+    return any(READ_TOOL in name and not _failed(result) for name, result in zip(names, results))
+
+
+def _failed(result):
+    try:
+        return bool(json.loads(result)["error"])
+    except (ValueError, KeyError, TypeError):
+        return False
 
 
 def forget(messages):

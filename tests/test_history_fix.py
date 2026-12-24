@@ -18,7 +18,7 @@ def call(name):
 SYSTEM = Message(role="system", content="rules")
 READ = [Message(role="user", content="Is the front door locked?"),
         Message(role="assistant", tool_calls=[call("homeassistant__GetLiveContext")]),
-        Message(role="tool", content="state: locked"),
+        Message(role="tool", content='{"data": "state: locked", "error": false}'),
         Message(role="assistant", content="Yes, the front door is locked.")]
 ACTION = [Message(role="user", content="Turn on the bed light."),
           Message(role="assistant", tool_calls=[call("HassTurnOn")]),
@@ -29,6 +29,10 @@ BOTH = [Message(role="user", content="Read and act."),
         Message(role="tool", content="done"),
         Message(role="tool", content="state: locked"),
         Message(role="assistant", content="Locked.")]
+FAILED = [Message(role="user", content="Is the AC on?"),
+          Message(role="assistant", tool_calls=[call("homeassistant__GetLiveContext")]),
+          Message(role="tool", content='{"data": {"error": "No matching area"}, "error": true}'),
+          Message(role="assistant", content="The AC area does not exist.")]
 NOW = [Message(role="user", content="Is the front door locked?")]
 
 
@@ -53,6 +57,15 @@ class Fixes(unittest.TestCase):
     def test_turns_that_did_not_read_are_kept(self):
         for fix in (forget, expire, recap):
             self.assertEqual(fix([SYSTEM, *ACTION, *NOW]), [SYSTEM, *ACTION, *NOW])
+
+    def test_a_failed_reading_is_kept_so_the_model_can_correct_it(self):
+        for fix in (forget, expire, recap):
+            self.assertEqual(fix([SYSTEM, *FAILED, *NOW]), [SYSTEM, *FAILED, *NOW])
+
+    def test_a_good_reading_after_a_failed_one_is_dropped(self):
+        turn = [*FAILED[:3], *READ[1:]]
+        for fix in (forget, expire, recap):
+            self.assertNotIn("state: locked", text(fix([SYSTEM, *turn, *NOW])))
 
     def test_forget_drops_the_question_and_expire_keeps_it(self):
         self.assertEqual(forget([SYSTEM, *READ, *NOW]), [SYSTEM, *NOW])
