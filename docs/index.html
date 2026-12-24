@@ -44,7 +44,7 @@
       <legend>Who answers</legend>
       <label><input type="radio" name="version" value="base" checked><span>Home Assistant today</span></label>
       <label><input type="radio" name="version" value="prompt"><span>With the proposed prompt</span></label>
-      <label><input type="radio" name="version" value="recap"><span>With my fix</span></label>
+      <label><input type="radio" name="version" value="refresh"><span>With my fix</span></label>
     </fieldset>
     <ol id="log" aria-live="polite"></ol>
     <div class="ask">
@@ -55,25 +55,32 @@
   </section>
 </main>
 
+<section class="long">
+  <h2>In a longer conversation the proposed prompt wears off</h2>
+  <p>Five questions are not many. Here are ten, asked in 30 conversations with each version. Every square is one answer.
+    Read each conversation from top to bottom. The fourth and eighth questions, "Did I lock the front door?", are about the
+    past, so they are not graded.</p>
+  <ul class="key">
+    <li><i class="l"></i>It looked</li>
+    <li><i class="m"></i>It did not look</li>
+    <li><i class="w"></i>It did not look, and it was wrong</li>
+  </ul>
+  <div id="grids"></div>
+</section>
+
 <section class="notes">
-  <div>
-    <h2>In 30 conversations of ten questions</h2>
-    <table>
-      <thead><tr><th scope="col">Who answers</th><th scope="col">Looked at the lock</th><th scope="col">Wrong while the door was unlocked</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Home Assistant today</th><td>30 of 300</td><td>90 of 90</td></tr>
-        <tr><th scope="row">With the proposed prompt</th><td>116 of 300</td><td>51 of 90</td></tr>
-        <tr><th scope="row">With my fix</th><td>300 of 300</td><td>0 of 90</td></tr>
-      </tbody>
-    </table>
-  </div>
   <div>
     <h2>Nothing here is made up</h2>
     <p>Nothing runs on this page either. Five questions, with the door locked or unlocked before each one, make 62 possible
-      points in a conversation. I asked a real Home Assistant at every one of them, for all three versions, and saved the
-      answers, times and tokens. Answers arrive after the time they really took.</p>
+      points in a conversation. I asked a real Home Assistant once at every one of them, for all three versions, and saved
+      the answers, times and tokens. Answers arrive after the time they really took.</p>
     <p>The lock is one of Home Assistant's demo devices. The model is <code>qwen3:4b-instruct</code>, on a laptop.
       Other models may behave differently.</p>
+  </div>
+  <div>
+    <h2>How the fix works</h2>
+    <p>It does not ask the model to look again. Before every answer, the code takes the earlier readings again, so the model
+      never sees an old one.</p>
   </div>
   <div>
     <h2>Who found it</h2>
@@ -86,7 +93,8 @@
 
 <script src="recorded/base.js"></script>
 <script src="recorded/prompt.js"></script>
-<script src="recorded/recap.js"></script>
+<script src="recorded/refresh.js"></script>
+<script src="recorded/long.js"></script>
 <script src="demo.js"></script>
 </body>
 </html>

@@ -100,3 +100,22 @@ if (RECORDED[sharedVersion]?.tree[sharedPath]) {
   door = path.at(-1);
 }
 draw();
+
+// The long test: one column per conversation, one row per question.
+const VERSIONS = { base: "Home Assistant today", prompt: "With the proposed prompt", refresh: "With my fix" };
+const DOOR = "LLLLUUULLL"; // the door at each of the ten questions
+for (const [name, title] of Object.entries(VERSIONS)) {
+  const runs = LONG[name], all = runs.join("");
+  const wrong = runs.flatMap((r) => [...r].slice(4, 7)).filter((x) => x === "w").length;
+  const figure = make("figure"), grid = make("div", "grid");
+  [...DOOR].forEach((letter, n) => {
+    const row = make("div", `row ${STATES[letter]}`);
+    row.append(make("span", "door", n === 0 || DOOR[n - 1] !== letter ? STATES[letter] : ""), ...runs.map((r) => make("i", r[n])));
+    grid.append(row);
+  });
+  const caption = make("figcaption");
+  caption.append(make("b", "", title), `It looked ${all.length - all.replaceAll("l", "").length} of ${all.length} times. While the door was unlocked, it was wrong ${wrong} of ${runs.length * 3} times.`);
+  figure.append(caption, grid);
+  grid.setAttribute("aria-hidden", "true");
+  $("grids").append(figure);
+}

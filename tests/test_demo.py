@@ -5,6 +5,7 @@ import os
 import re
 import unittest
 
+VARIANTS = ("base", "prompt", "refresh")
 RECORDED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "recorded")
 PATHS = {"".join(p) for n in range(1, 6) for p in itertools.product("LU", repeat=n)}
 
@@ -16,11 +17,11 @@ def load(variant):
 
 class Demo(unittest.TestCase):
     def test_every_path_is_recorded(self):
-        for variant in ("base", "prompt", "recap"):
+        for variant in VARIANTS:
             self.assertEqual(set(load(variant)["tree"]), PATHS)
 
     def test_the_steps_agree_with_the_verdict(self):
-        for variant in ("base", "prompt", "recap"):
+        for variant in VARIANTS:
             for path, turn in load(variant)["tree"].items():
                 read = any(s["step"] == "tool" and not s["error"] and "GetLiveContext" in s["name"] for s in turn["steps"])
                 self.assertEqual(turn["looked"], read, (variant, path))

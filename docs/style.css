@@ -90,12 +90,26 @@ button:disabled { opacity: .45; cursor: default; }
 #ask { background: var(--night); color: #fff; }
 #ask:hover:enabled { background: #2d4080; }
 
+/* The long test */
+.long { padding: 2.5rem clamp(1rem, 4vw, 3.5rem); border-bottom: 1px solid var(--line); }
+.long h2 { font-size: 1.6rem; }
+.long > p { max-width: 66ch; }
+.key { list-style: none; padding: 0; margin: 1rem 0 1.5rem; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; }
+.key i { display: inline-block; width: .9rem; height: .9rem; margin-right: .5rem; vertical-align: -.1rem; }
+#grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem 2.5rem; }
+figcaption { margin-bottom: .75rem; }
+figcaption b { display: block; font-size: 1.125rem; }
+.row { display: grid; grid-template-columns: 4.6rem repeat(30, minmax(0, 1fr)); align-items: start; gap: 2px; margin-bottom: 2px; }
+.row i { aspect-ratio: 1; }
+.row.unlocked { background: linear-gradient(var(--paint), var(--paint)) 4rem 0 / 4px 100% no-repeat; }
+.door { font-size: .9rem; line-height: 1; height: 0; }
+i.l { background: #3f9d78; }
+i.m { background: #ccd6de; }
+i.w { background: var(--wrong); }
+
 /* Below the demo */
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 2rem 3rem; padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 3.5rem; }
 .notes p + p { margin-top: .7rem; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; vertical-align: top; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-thead th { font-weight: 600; vertical-align: bottom; }
 code { font-size: .95em; }
 
 @media (max-width: 52rem) {
