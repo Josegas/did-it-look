@@ -1,0 +1,93 @@
+# Did it look?
+
+**My house told me the front door was locked. It hadn't looked.**
+
+[Home Assistant](https://www.home-assistant.io/) lets you ask an AI model about your home. Ask "Is the front door
+locked?" and it reads the lock and tells you. Ask again a minute later, in the same conversation, and it may answer
+from the old reading. If someone opened the door in between, you hear "Yes, the front door is locked."
+
+The answer sounds perfect, so nobody notices. In a trace it is obvious: the step that reads the lock is missing.
+
+This repository has:
+
+- a test that asks a real Home Assistant, moves the lock by hand and checks two things: did it look, and was it right
+- tracing of every question, model call and tool call with [Sentry Agent Tracing](https://docs.sentry.io/product/agents/)
+- a fix in code, compared with the behavior today and with the fix already proposed
+
+Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02) on DEV.
+
+## Results
+
+Home Assistant 2026.12.3 with its default local model, `qwen3:4b-instruct`, on Ollama. 30 conversations of ten
+questions per variant. The door is opened before question 5 and locked again before question 8.
+
+| Variant | Looked at the lock | Wrong, door open | Wrong, door locked | Right just after it was opened |
+|---|---|---|---|---|
+| `base`, as it is today | 30/300 | 90/90 | 0/150 | 0/30 |
+| `prompt`, the text proposed in PR 199144 | 116/300 | 51/90 | 17/150 | 3/30 |
+| `forget`, drop earlier readings | 300/300 | 0/90 | 0/150 | 30/30 |
+| **`recap`, drop them but keep what was asked** | **300/300** | **0/90** | **0/150** | **30/30** |
+
+"Did I lock the front door?" is asked too, but not graded, because it is about the past.
+
+Dropping earlier turns can break the conversation, so that was measured as well, ten times each:
+
+| Variant | "And the kitchen door?" | "Turn it off." | "Lock it." | "What did I just ask you about?" |
+|---|---|---|---|---|
+| `base` | 10/10 | 10/10 | 10/10 | 10/10 |
+| `prompt` | 10/10 | 10/10 | 10/10 | 10/10 |
+| `forget` | 10/10 | 0/10 | 0/10 | 0/10 |
+| **`recap`** | **10/10** | **10/10** | **10/10** | **5/10** |
+
+`python report.py` rebuilds these tables from the files in [`results/`](results/).
+
+### Limits
+
+- It is a demo lock, not a real one, and one model so far.
+- Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
+- With `recap`, "What did I just ask you about?" works half of the time.
+- With `recap`, "Did I lock the front door?" gets "Yes, the front door is locked." That is the state of the door, not
+  proof of who locked it.
+- Looking takes time: a median of 1.8 s, against 0.4 s from memory on an RTX 3050 laptop GPU.
+
+## Run it
+
+You need [Ollama](https://ollama.com/download) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```bash
+ollama pull qwen3:4b-instruct
+uv venv -p 3.14 .venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
+
+python door_test.py --variant base --runs 1
+python door_test.py --variant recap --runs 1
+python -m unittest discover tests
+```
+
+In `read`, `#` means it looked at the lock and `.` that it did not. In `truth`, `o` is right, `X` is wrong and `-` is
+not graded.
+
+To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and add `--sentry`.
+
+| File | What it does |
+|---|---|
+| `house.py` | starts Home Assistant with its demo devices, asks and checks |
+| `door_test.py` | ten questions about the front door |
+| `followup_test.py` | what each fix breaks |
+| `wording_test.py` | other devices and other words |
+| `history_fix.py` | the fixes |
+| `sentry_tracing.py` | the spans sent to Sentry |
+| `report.py` | the tables above |
+
+## Credits
+
+I did not find this problem. It was reported in
+[home-assistant/core#190437](https://github.com/home-assistant/core/issues/190437), with the OpenAI integration, and
+[PR 199144](https://github.com/home-assistant/core/pull/199144) proposes a fix in the prompt. The `prompt` variant uses
+the text of that PR.
+
+Built on [Home Assistant](https://github.com/home-assistant/core), [Ollama](https://github.com/ollama/ollama),
+[Qwen3](https://github.com/QwenLM/Qwen3) and the [Sentry SDK for Python](https://github.com/getsentry/sentry-python).
+
+[MIT License](LICENSE)
