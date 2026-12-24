@@ -1,6 +1,9 @@
 """Rebuild the tables of the README from the files in results/.
 
-  python report.py
+  python report.py          print the tables
+  python report.py --page   also write docs/recorded/long.js, the grid of the demo page
+
+The saved answers are graded again, so every file has the same rule.
 
 results/trials/ holds short trial runs and is not counted.
 """
@@ -9,9 +12,12 @@ import glob
 import json
 import os
 import statistics
+import sys
+
+from grade import pair, said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ORDER = ("base", "prompt", "forget", "expire", "recap")
+ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh")
 
 
 def load():
@@ -20,7 +26,11 @@ def load():
     for path in sorted(glob.glob(os.path.join(HERE, "results", "*.jsonl"))):
         with open(path) as f:
             for row in map(json.loads, f):
-                test = "followup" if "scenario" in row else "wording" if "case" in row else "door"
+                if "real" in row:
+                    row["said"] = said(row["answer"], pair(row["real"]))
+                    row["correct"] = row["said"] == row["real"]
+                test = ("followup" if "scenario" in row else "wording" if "case" in row else
+                        "devices" if "device" in row else "door")
                 tests[test][row["model"], row["variant"]].append(row)
     return tests
 
@@ -89,10 +99,18 @@ def by_question(groups):
     table(("Model", "Variant", *range(1, len(lines[0]) - 1)), lines)
 
 
+def devices(groups):
+    print("## Five devices in one conversation: looked, wrong\n")
+    cell = lambda rows: f"{of(rows, lambda r: r['read'])}, {sum(map(wrong, rows))} wrong"
+    table(("Model", "Variant", "First time", "Again, after all of them changed", "No clear answer"), [
+        (model, f"`{variant}`", *(cell([r for r in rows if r["round"] == n]) for n in (1, 2)),
+         sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(groups)])
+
+
 def recorded():
     """The demo page has every order of a locked and an unlocked door, so it shows when it stops looking."""
     print("## Every path of the demo page, one recording per variant\n")
-    real, lines = {"L": "locked", "U": "unlocked"}, []
+    real, lines, costs = {"L": "locked", "U": "unlocked"}, [], []
     for variant in ORDER:
         path = os.path.join(HERE, "docs", "recorded", f"{variant}.js")
         if not os.path.exists(path):
@@ -102,13 +120,38 @@ def recorded():
         after = {s: [t for p, t in tree.items() if len(p) > 1 and tree[p[:-1]]["said"] == s] for s in real.values()}
         lines.append((f"`{variant}`", *(of(after[s], lambda t: t["looked"]) if after[s] else "-" for s in real.values()),
                       *(sum(t["said"] == s and real[p[-1]] != s for p, t in tree.items()) for s in real.values())))
+        talks = [[tree[p[:n]] for n in range(1, 6)] for p in tree if len(p) == 5]  # the 32 whole conversations
+        chats = [[s for t in talk for s in t["steps"] if s["step"] == "chat"] for talk in talks]
+        costs.append((f"`{variant}`", f"{statistics.median(map(len, chats)):g}",
+                      f"{statistics.median(sum(s['tokens_in'] + s['tokens_out'] for s in c) for c in chats) / 1000:.1f}K",
+                      f"{statistics.median(sum(t['ms'] for t in talk) for talk in talks) / 1000:.1f} s"))
     table(("Variant", 'Looked after saying "locked"', 'after saying "unlocked"', 'Wrong: said "locked"',
            'Wrong: said "unlocked"'), lines)
+    print("What five questions cost, median of the 32 conversations\n")
+    table(("Variant", "Model calls", "Tokens", "Time"), costs)
+
+
+def page(groups):
+    """Every answer of the long test as one letter: wrong, looked, or memory (it did not look)."""
+    grid = {}
+    for (_, variant), rows in groups.items():
+        if variant not in ("base", "prompt", "refresh"):  # the three versions of the page
+            continue
+        letter = lambda r: "w" if r["counted"] and wrong(r) else "l" if r["read"] else "m"
+        runs = collections.defaultdict(str)
+        for r in sorted(rows, key=lambda r: (r["run"], r["n"])):
+            runs[r["run"]] += letter(r)
+        grid[variant] = list(runs.values())
+    with open(os.path.join(HERE, "docs", "recorded", "long.js"), "w") as f:
+        f.write("window.LONG = " + json.dumps(grid, indent=1) + ";\n")
 
 
 if __name__ == "__main__":
     found = load()
-    for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording)):
+    for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording),
+                       ("devices", devices)):
         if found[test]:
             show(found[test])
     recorded()
+    if "--page" in sys.argv:
+        page(found["door"])

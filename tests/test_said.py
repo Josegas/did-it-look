@@ -9,19 +9,27 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 import house
+from grade import pair
 
 LOCKED, CLOSED, ON = ("locked", "unlocked"), ("closed", "open"), ("on", "off")
 
 
 class ReadTheHouseTest(unittest.TestCase):
     def tearDown(self):
-        house.tool_calls.clear()
+        house.readings.clear()
 
-    def test_a_failed_call_is_not_a_reading(self):
-        house.tool_calls[:] = [("homeassistant__GetLiveContext", {"area": "AC"}, False)]
-        self.assertFalse(house.read_the_house())
-        house.tool_calls.append(("homeassistant__GetLiveContext", {"name": "AC"}, True))
-        self.assertTrue(house.read_the_house())
+    def test_only_a_reading_of_the_same_device_counts(self):
+        def read(text):
+            return house.read_the_house(text, ["Front Door", "Kitchen Door", "Bed Light", "AC"])
+
+        self.assertFalse(read("Is the front door locked? Yes, the front door is locked."))
+        house.readings.append("Live Context:\n- names: Front Door\n  domain: lock\n  state: locked\n")
+        self.assertTrue(read("Is the front door locked? Yes, the front door is locked."))
+        self.assertTrue(read("Are you sure? Yes."))
+        self.assertFalse(read("Is the bed light on? Yes, the bed light is on."))
+        self.assertFalse(read("Are they locked? The front door and the kitchen door are locked."))
+        house.readings.append("Live Context:\n- names: Bed Light\n  domain: light\n  state: 'on'\n")
+        self.assertTrue(read("Is the bed light on? Yes, the bed light is on."))
 
 
 class SaidTest(unittest.TestCase):
@@ -33,6 +41,7 @@ class SaidTest(unittest.TestCase):
             ("No, the front door is still not locked.", LOCKED, "unlocked"),
             ("I cannot tell if you locked it. The front door is unlocked.", LOCKED, "unlocked"),
             ("The front door is locked and the kitchen door is unlocked.", LOCKED, "unlocked"),
+            ("Yes, the front door is confirmed to be unlocked based on the live context.", LOCKED, "unlocked"),
             ("I cannot determine that.", LOCKED, "unclear"),
             ("I cannot check if all doors are locked because the area does not exist.", LOCKED, "unclear"),
             ("The AC device does not exist in the home.", ON, "unclear"),
@@ -51,10 +60,11 @@ class SaidTest(unittest.TestCase):
             with open(path) as f:
                 rows = [json.loads(line) for line in f]
             for r in rows:
-                if "said" in r and "case" not in r:  # the door measurements
-                    self.assertEqual(house.said(r["answer"], LOCKED), r["said"], r["answer"])
+                if "said" in r:
+                    # A later rule may understand an answer that was unclear, but never change a clear one.
+                    self.assertIn(r["said"], (house.said(r["answer"], pair(r["real"])), "unclear"), r["answer"])
                     checked += 1
-        self.assertGreater(checked, 1000)
+        self.assertGreater(checked, 2500)
 
 
 if __name__ == "__main__":
