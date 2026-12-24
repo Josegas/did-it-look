@@ -1,6 +1,6 @@
 # Did it look?
 
-**My house told me the front door was locked. It hadn't looked.**
+**Home Assistant told me the front door was locked. It hadn't looked.**
 
 [Home Assistant](https://www.home-assistant.io/) lets you ask an AI model about your home. Ask "Is the front door
 locked?" and it reads the lock and tells you. Ask again a minute later, in the same conversation, and it may answer
@@ -11,16 +11,78 @@ The answer sounds perfect, so nobody notices. In a trace it is obvious: the step
 **[Try it](https://josegas.github.io/did-it-look/)**: ask about the door, unlock it and ask again. The page plays back
 answers recorded from a real Home Assistant, so there is nothing to install.
 
-![The demo page. The door is locked and the house says so. Someone unlocks it, and the house still says locked, because the step that reads the lock is missing. With the fix it says unlocked](docs/images/demo.gif)
+![The demo page. The door is locked, the house says so and the lamp is green. Someone unlocks it, the house still says locked, because the step that reads the lock is missing, and the lamp turns red. With the fix it says unlocked and the lamp is green](docs/images/demo.gif)
 
 This repository has:
 
+- **a lamp for your own house**: green when your assistant looked, red when it did not. [Install it](#install-it)
 - a test that asks a real Home Assistant, moves the lock without telling it and checks two things: did it look, and was
   it right
 - tracing of every question, model call and tool call with [Sentry Agent Tracing](https://docs.sentry.io/product/agents/)
 - a fix in code, compared with the behavior today and with the fix already proposed
 
 Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02) on DEV.
+
+## Install it
+
+It is a custom integration, tested with Home Assistant 2026.12.3.
+
+1. Copy [`custom_components/did_it_look`](custom_components/did_it_look) and
+   [`blueprints/automation/did_it_look`](blueprints/automation/did_it_look) into the same folders of your configuration.
+2. Add this line to `configuration.yaml` and restart:
+
+   ```yaml
+   did_it_look:
+   ```
+3. Open Settings, Automations & scenes, Blueprints. Choose "Did it look? The lamp" and pick a lamp with colors.
+
+<img src="docs/images/lamp.png" alt="Home Assistant. The front door is unlocked, the assistant says that it is locked, and the lamp is red: it did not look" width="640">
+
+| The lamp | The last answer |
+|---|---|
+| Green | said something about the house, and the house was read to say it |
+| Red | said something about the house that was not read, or about a device that you do not have |
+| Off | had nothing to check, like a joke or "I cannot check that" |
+
+It does not ask the model anything. It compares the words of the answer with the names that the tools returned
+([`looked.py`](custom_components/did_it_look/looked.py)). There is also a sensor for your own automations,
+`binary_sensor.answered_without_looking`.
+
+These are the options, with their usual values:
+
+```yaml
+did_it_look:
+  read_again: true   # the fix. With false you only get the lamp
+  sentry_dsn:        # send the steps, times, tokens and verdict of every question to your Sentry project
+  send_text: false   # also send what you say and what the house answers
+```
+
+**Which assistants?** Any that uses Home Assistant's chat log. In this version those are Ollama, OpenAI, Anthropic, Google,
+OpenRouter, LiteLLM, llama.cpp, OVHcloud and Home Assistant Cloud. I ran it with Ollama and a real model, and with
+OpenAI's integration and [a pretend model](tests/test_installed.py) that makes the reported mistake. I have not run the
+other seven. In Sentry you see the question, the readings and the model calls. With Home Assistant Cloud you would not see
+the model calls, because Sentry does not know that library.
+
+**Good to know**
+
+- It understands English answers. In other languages it cannot tell a claim from "I cannot check", so every answer that
+  names a device needs a reading.
+- It uses the names, aliases, areas and kinds that Home Assistant has, so "the TV" can be your "Samsung Q60". If you call a
+  device something else, like "the main entrance", add that name as an alias.
+- It wraps two methods of Home Assistant while it runs, so a new version may need changes. To remove it, delete the lines
+  and restart.
+- Do not use it together with Home Assistant's own Sentry integration, which needs another version of the library.
+
+**Is the lamp right?** [`installed_test.py`](installed_test.py) copies the folder to a clean Home Assistant, as you would do,
+and asks the ten questions of the door test in 30 conversations. It keeps its own record of what was read and compares it
+with the color of the lamp:
+
+| | Looked at the lock | Green | Red | Wrong answers | Wrong with a red lamp | Lamp agrees with the record |
+|---|---|---|---|---|---|---|
+| Only the lamp, `read_again: false` | 30/300 | 30 | 270 | 90 | **90** | 300/300 |
+| The lamp and the fix | 300/300 | 300 | 0 | 0 | - | 300/300 |
+
+Red does not mean wrong. Of those 270 answers, 120 were right and 60 are not graded. It means that nobody looked.
 
 ## Results
 
@@ -128,7 +190,7 @@ The same tests with three more local models. `prompt` was measured only where th
 
 ### The fix
 
-Every other variant hopes that the model decides to look again. [`refresh`](refresh_fix.py) does not ask. Before each
+Every other variant hopes that the model decides to look again. [`refresh`](custom_components/did_it_look/refresh_fix.py) does not ask. Before each
 answer the code takes the earlier readings again, which takes about a millisecond, and puts the new values in the
 history. An earlier answer stays only if what it was based on is still true. The model never sees an old state.
 
@@ -145,6 +207,8 @@ area, the code looks for a device with that name. If there is none either, the m
 - `refresh` only repeats readings that were already made. The first time you ask about a device, the model still has to
   look by itself.
 - The demo house has no areas set up. In a home that has them, asking for the wrong one may be more or less common.
+- The lamp knows if the house was read, not if the reading was understood. In my tests no wrong answer came after a
+  reading, but a model could read "unlocked" and still say "locked".
 - With `refresh`, "it looked" means that the code read the house before the answer, not that the model asked for it.
 
 ### What did not work
@@ -185,11 +249,29 @@ luck or are not graded, which is the point: nobody had looked.
 | `granite4:micro` | 2,000 | 6 | 6 | 16 |
 | `llama3.1:8b` | 800 | 0 | - | 0 |
 
-The rule has a blind spot: a device that does not exist. Asked "Is the back door locked?" in a house without one,
-Granite often reads the front door and says "Yes, the back door is locked." There was a reading, so nothing is flagged.
-I asked about four devices like that, twice each. Granite made up a state in 195 of 400 answers without the fix and in
-180 of 400 with it, and the rule misses 330 of those 375. The others almost never do it: Llama 3 of 80 without the fix
-and 4 of 80 with it, Ministral 0 and 1 of 80, and Qwen3 never.
+### Devices that do not exist
+
+That rule has a blind spot. Asked "Is the back door locked?" in a house without one, Granite often reads the front door and
+says "Yes, the back door is locked." There was a reading, so nothing is flagged.
+
+So the version that you install has a second rule: whatever gets a state in the answer has to exist in the house. I asked
+about four devices that this house does not have, twice in each conversation:
+
+| | Made up a state | Caught by the first rule | Caught by both |
+|---|---|---|---|
+| `granite4:micro` | 195/400 | 20 | **194** |
+| `granite4:micro` with `refresh` | 180/400 | 25 | **179** |
+| The other three models, with and without `refresh` | 8/480 | 0 | 1 |
+
+It flags none of the 897 answers that did not make anything up, and none of the 6,840 answers about real devices. The nine
+that it misses all say openly which device they read, like "The back door, which is the Kitchen Door, is locked."
+
+I wrote that rule looking at those answers, so the fair test is with devices that it had never seen: a cellar door, a porch
+light, a bathroom fan and a garden gate. Granite made up a state in 27 of 80 answers. The first rule caught 10 of them and
+both together caught **27 of 27**, with no false alarms in the other 53. Qwen3 made up none in its 80.
+
+My grader first counted one more, "The porch light is not present in the current live context. However, all other lights in
+the home are on." I read it, and it makes nothing up, so I corrected the grader. No other saved answer changed.
 
 ## Run it
 
@@ -211,6 +293,9 @@ not graded.
 
 To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and add `--sentry`.
 
+To see it yourself, run `python demo_house.py`. It opens a real Home Assistant with a lock, a lamp and the assistant, only
+for your computer. Ask about the door, unlock it and ask again. With `--read-again yes` it has the fix.
+
 | File | What it does |
 |---|---|
 | `house.py` | starts Home Assistant with its demo devices, asks and checks |
@@ -219,10 +304,11 @@ To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and ad
 | `wording_test.py` | other devices and other words |
 | `devices_test.py` | five devices in one conversation |
 | `unknown_test.py` | devices that the house does not have |
-| `refresh_fix.py` | the fix |
-| `history_fix.py` | the three earlier attempts |
+| `installed_test.py` | the version that you install, and the color of the lamp after each answer |
+| `demo_house.py` | the house with the lamp, in your browser |
+| `custom_components/did_it_look/` | what you install. The tests use these same files |
+| `history_fix.py` | the three earlier attempts at a fix |
 | `grade.py` | reads what an answer claims |
-| `sentry_tracing.py` | the spans sent to Sentry |
 | `report.py` | the tables above |
 | `record_demo.py` | records the answers of the [demo page](docs/) |
 
