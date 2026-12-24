@@ -4,6 +4,7 @@
 # Local environment and temporary Home Assistant folders
 .venv/
 .ha_*/
+.bedrock_spent
 __pycache__/
 
 # Created by a VS Code extension, not part of the project

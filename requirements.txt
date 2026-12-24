@@ -7,6 +7,7 @@ pymicro-vad==1.0.1
 pyspeex-noise==1.0.2
 gazetteer-matcher==1.1.0
 openai==3.26.0
+anthropic==2.3.0
 SQLAlchemy==2.1.9
 fnv-hash-fast==2.0.3
 psutil-home-assistant==0.0.1

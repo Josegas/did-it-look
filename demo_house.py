@@ -75,7 +75,7 @@ def paint(looked):
 async def main():
     sentry = ""
     if args.sentry:  # here the installed version sends the traces, not the tests
-        args.sentry, sentry = False, f"  sentry_dsn: {house.read_dsn()}\n  send_text: yes\n"
+        args.sentry, sentry = False, f"  sentry_dsn: {house.read_env("SENTRY_DSN")}\n  send_text: yes\n"
     hass, agent = await house.start(
         args, install=True, port=PORT,
         core="  auth_providers:\n    - type: trusted_networks\n      trusted_networks: 127.0.0.1\n"

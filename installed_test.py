@@ -25,6 +25,7 @@ house.add_arguments(ap, runs=30)
 ap.add_argument("--integration", choices=("ollama", "openai_conversation"), default="ollama")
 ap.add_argument("--read-again", choices=("yes", "no"), default="no")
 args = ap.parse_args()
+args.integration = house.integration(args)
 OUT = house.output_file("installed", args, f"{args.integration.split('_')[0]}-{'read-again' if args.read_again == 'yes' else 'lamp-only'}")
 
 
@@ -39,16 +40,18 @@ async def main():
         conversation_id, mine = None, []
         for n, (question, state, counted) in enumerate(house.DOOR, 1):
             await house.set_state(hass, "lock.front_door", state)
-            house.tool_calls.clear()
-            house.readings.clear()
+            for record in (house.tool_calls, house.readings, house.model_calls):
+                record.clear()
             result = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
+            if result.response.error_code:
+                sys.exit(f"The model did not answer: {result.response.speech['plain']['speech']}")
             await hass.async_block_till_done()
             conversation_id, answer = result.conversation_id, result.response.speech["plain"]["speech"]
             lamp, claim = hass.states.get(LAMP), house.said(answer, ("locked", "unlocked"))
             mine.append(dict(
                 integration=args.integration, read_again=args.read_again, model=args.model, ha=house.HA_VERSION, run=run, n=n,
                 question=question, real=state, counted=counted, answer=answer, said=claim, correct=claim == state,
-                read=house.read_the_house(f"{question} {answer}", names), tools=list(house.tool_calls),
+                read=house.read_the_house(f"{question} {answer}", names), tools=list(house.tool_calls), calls=list(house.model_calls),
                 lamp="off" if lamp.state == "off" else COLORS.get(lamp.attributes["hs_color"], str(lamp.attributes["hs_color"])),
                 sensor=hass.states.get(SENSOR).state))
         house.save(OUT, mine)

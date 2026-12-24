@@ -1,7 +1,8 @@
-"""A real Home Assistant with its demo devices and an Ollama agent, ready to be asked."""
+"""A real Home Assistant with its demo devices and an AI agent, ready to be asked."""
 import atexit
 import contextlib
 import datetime
+import importlib
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from types import MappingProxyType
 
 from homeassistant import bootstrap, runner
 from homeassistant.components import conversation
+from homeassistant.components.conversation.chat_log import ChatLog
 from homeassistant.components.homeassistant import llm as ha_llm
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.components.http.config import async_get_and_load_store
@@ -27,12 +29,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COMPONENT = os.path.join(HERE, "custom_components", "did_it_look")
 sys.path.insert(0, COMPONENT)  # the tests use the same files that you install
 
+import bedrock
 import history_fix
 import refresh_fix
 import sentry_tracing
 from looked import said
 
 VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh")
+# The part of each integration that talks to the model
+ENTITY = {"ollama": "OllamaBaseLLMEntity", "openai_conversation": "OpenAIBaseLLMEntity", "anthropic": "AnthropicBaseLLMEntity"}
+OLLAMA = "http://127.0.0.1:11434"
 EXPOSED = {"lock.front_door", "lock.kitchen_door", "light.kitchen_lights", "light.bed_light", "light.ceiling_lights",
            "climate.heatpump", "cover.garage_door", "fan.living_room_fan", "switch.ac"}
 SERVICE = {"on": "turn_on", "off": "turn_off", "locked": "lock", "unlocked": "unlock",
@@ -54,25 +60,32 @@ DOOR = [
 
 tool_calls = []  # (name, arguments, worked) of every tool the agent uses; cleared before each question
 readings = []    # what the house answered to each reading; cleared before each question
+model_calls = []  # the tokens of every call to the model; cleared before each question
 
 
 def add_arguments(ap, runs):
     ap.add_argument("--variant", choices=VARIANTS, default="base")
     ap.add_argument("--runs", type=int, default=runs)
-    ap.add_argument("--url", default="http://127.0.0.1:11434")
-    ap.add_argument("--model", default="qwen3:4b-instruct")
+    ap.add_argument("--url", help="default: Ollama in this computer, or Amazon Bedrock for a cloud model")
+    ap.add_argument("--model", default="qwen3:4b-instruct", help=f"one of Ollama, {' or '.join(bedrock.MODELS)}")
+    ap.add_argument("--max-usd", type=float, default=0.9, help="cloud models: stop before all the tests together cost more")
     ap.add_argument("--sentry", action="store_true", help="send the traces to Sentry (SENTRY_DSN in .env)")
     ap.add_argument("--out", help="default: results/<test>_<model>_<variant>_<date>.jsonl")
 
 
-def read_dsn():
-    """Return SENTRY_DSN from the environment or from the .env file."""
-    if dsn := os.environ.get("SENTRY_DSN"):
-        return dsn
+def integration(args):
+    """The integration that Home Assistant uses for this model."""
+    return bedrock.MODELS[args.model][0] if args.model in bedrock.MODELS else getattr(args, "integration", "ollama")
+
+
+def read_env(name):
+    """Return a value from the environment or from the .env file."""
+    if value := os.environ.get(name):
+        return value
     with contextlib.suppress(FileNotFoundError), open(os.path.join(HERE, ".env")) as f:
         for line in f:
             key, _, value = line.strip().partition("=")
-            if key == "SENTRY_DSN":
+            if key == name:
                 return value.strip().strip("\"'") or None
     return None
 
@@ -113,8 +126,8 @@ async def set_state(hass, entity, state):
 async def ask(hass, agent, question, conversation_id, trace_id, states, real, counted=True, **facts):
     """Ask one question, trace it and check it. Return (conversation id, what happened)."""
     assert hass.is_running, "Home Assistant stopped in the middle of the test"
-    tool_calls.clear()
-    readings.clear()
+    for record in (tool_calls, readings, model_calls):
+        record.clear()
     started = time.monotonic()
     with sentry_tracing.question(question, trace_id, **{"house.real_state": real}, **facts) as span:
         r = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
@@ -132,7 +145,8 @@ async def ask(hass, agent, question, conversation_id, trace_id, states, real, co
         await hass.async_stop(force=True)
         sys.exit(f"The model did not answer: {answer}")
     return r.conversation_id, dict(question=question, real=real, counted=counted, read=read, said=claim,
-                                   correct=claim == real, seconds=seconds, answer=answer, tools=list(tool_calls))
+                                   correct=claim == real, seconds=seconds, answer=answer, tools=list(tool_calls),
+                                   calls=list(model_calls))
 
 
 def _record_tools():
@@ -152,7 +166,20 @@ def _record_tools():
     llm.APIInstance.async_call_tool = call
 
 
-def _apply(variant):
+def _record_calls(paid):
+    original = ChatLog.async_trace
+
+    def async_trace(self, details):
+        if stats := details.get("stats"):
+            model_calls.append(stats)
+            if paid:
+                bedrock.write_down(stats)
+        original(self, details)
+
+    ChatLog.async_trace = async_trace
+
+
+def _apply(variant, ai):
     if variant == "prompt":
         # Exact text proposed in https://github.com/home-assistant/core/pull/199144 (Dec 20, 2026)
         anchor = ("    3.  Use the tool's response to answer the user accurately, "
@@ -164,6 +191,8 @@ def _apply(variant):
             "This includes repeated questions and questions about devices already listed in an earlier result. "
             "The data from previous turns could be outdated.\n"))
     elif variant in ("forget", "expire", "recap"):
+        if ai != "ollama":
+            sys.exit(f"{variant} was only written for Ollama. Use base, prompt or refresh.")
         fix, trim = getattr(history_fix, variant), ollama_entity.OllamaBaseLLMEntity._trim_history
 
         def trim_and_fix(self, history, max_messages):
@@ -172,7 +201,7 @@ def _apply(variant):
 
         ollama_entity.OllamaBaseLLMEntity._trim_history = trim_and_fix
     elif variant == "refresh":
-        agent = ollama_entity.OllamaBaseLLMEntity
+        agent = getattr(importlib.import_module(f"homeassistant.components.{ai}.entity"), ENTITY[ai])
         agent._async_handle_chat_log = refresh_fix.wrap(agent._async_handle_chat_log)
         ha_llm.GetLiveContextTool.async_call = refresh_fix.wrap_tool(ha_llm.GetLiveContextTool.async_call)
 
@@ -185,18 +214,26 @@ def _free_port():
 
 
 def _agent(args):
-    """The settings of the AI integration. OpenAI's also talks to Ollama, so it needs no account.
+    """The settings of the AI integration: the same that Home Assistant gives to a new one.
 
-    OpenAI's sends its own temperature and top_p (1.0 and 1.0). They are for large models, and Qwen3 4B
-    sometimes writes without stopping, so the test sends the values that the model brings.
+    With a model of Ollama, OpenAI's integration needs no account. It would send its own temperature and top_p
+    (1.0 and 1.0). They are for large models, and Qwen3 4B sometimes writes without stopping, so the test sends the
+    values that the model brings.
     """
+    ai, key, url = integration(args), "not needed", args.url or OLLAMA
     options = {"llm_hass_api": ["assist"], "prompt": llm.DEFAULT_INSTRUCTIONS_PROMPT}
-    if getattr(args, "integration", "ollama") == "openai_conversation":
-        os.environ["OPENAI_BASE_URL"] = f"{args.url}/v1"
-        return dict(domain="openai_conversation", version=2, minor_version=8, data={"api_key": "not needed"}), (
-            options | {"recommended": False, "chat_model": args.model, "temperature": 0.7, "top_p": 0.8})
-    return dict(domain="ollama", version=3, minor_version=3, data={"url": args.url}), (
-        options | {"model": args.model, "max_history": 20})
+    if ai == "ollama":
+        return dict(domain=ai, version=3, minor_version=3, data={"url": url}), options | {"model": args.model, "max_history": 20}
+    options["recommended"] = True
+    if args.model in bedrock.MODELS:
+        key = read_env("BEDROCK_API_KEY")
+        bedrock.connect(args.model, key, args.max_usd, args.url)
+    elif ai == "openai_conversation":
+        os.environ["OPENAI_BASE_URL"] = f"{url}/v1"
+        options |= {"recommended": False, "chat_model": args.model, "temperature": 0.7, "top_p": 0.8}
+    else:
+        os.environ["ANTHROPIC_BASE_URL"] = url
+    return dict(domain=ai, version=2, minor_version={"openai_conversation": 8, "anthropic": 5}[ai], data={"api_key": key}), options
 
 
 async def start(args, yaml="", install=False, core="", files=None, port=None):
@@ -207,12 +244,16 @@ async def start(args, yaml="", install=False, core="", files=None, port=None):
     files: {path: text}, other files of the configuration folder.
     """
     if args.sentry:
-        dsn = read_dsn()
+        dsn = read_env("SENTRY_DSN")
         if not dsn:
             sys.exit("Missing SENTRY_DSN. Add the line SENTRY_DSN=... to the .env file.")
         sentry_tracing.setup(dsn, environment="door-test", release=f"homeassistant@{HA_VERSION}")
+    paid = args.model in bedrock.MODELS
+    if paid:
+        atexit.register(lambda: print(f"Spent by all the tests until now: less than {bedrock.spent():.4f} USD"))
     _record_tools()
-    _apply(args.variant)
+    _record_calls(paid)
+    _apply(args.variant, integration(args))
     config = tempfile.mkdtemp(prefix=".ha_", dir=HERE)  # one per run, so two tests can run at once
     atexit.register(shutil.rmtree, config, ignore_errors=True)
     if install:
@@ -243,6 +284,7 @@ async def start(args, yaml="", install=False, core="", files=None, port=None):
     agents = [s.entity_id for s in hass.states.async_all("conversation") if s.entity_id != "conversation.home_assistant"]
     if not agents:
         await hass.async_stop(force=True)
-        sys.exit(f"Home Assistant could not reach Ollama at {args.url}. Is 'ollama serve' running?")
+        sys.exit("Home Assistant could not start the AI integration" + (
+            "." if paid else f". Is 'ollama serve' running at {args.url or OLLAMA}?"))
     print(f"Home Assistant {HA_VERSION}, model {args.model}, variant {args.variant}", flush=True)
     return hass, agents[0]
