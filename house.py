@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import sys
 import tempfile
 import time
@@ -14,6 +15,7 @@ from homeassistant import bootstrap, runner
 from homeassistant.components import conversation
 from homeassistant.components.homeassistant import llm as ha_llm
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+from homeassistant.components.http.config import async_get_and_load_store
 from homeassistant.components.ollama import entity as ollama_entity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import __version__ as HA_VERSION
@@ -88,6 +90,7 @@ async def set_state(hass, entity, state):
 
 async def ask(hass, agent, question, conversation_id, trace_id, states, real, counted=True, **facts):
     """Ask one question, trace it and check it. Return (conversation id, what happened)."""
+    assert hass.is_running, "Home Assistant stopped in the middle of the test"
     tool_calls.clear()
     started = time.monotonic()
     with sentry_tracing.question(question, trace_id, **{"house.real_state": real}, **facts) as span:
@@ -144,6 +147,13 @@ def _apply(variant):
         ollama_entity.OllamaBaseLLMEntity._trim_history = trim_and_fix
 
 
+def _free_port():
+    """Two tests can run at once, and nobody else on the network can open this Home Assistant."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 async def start(args):
     """Start the house and return (hass, id of the agent)."""
     if args.sentry:
@@ -156,10 +166,13 @@ async def start(args):
     config = tempfile.mkdtemp(prefix=".ha_", dir=HERE)  # one per run, so two tests can run at once
     atexit.register(shutil.rmtree, config, ignore_errors=True)
     with open(os.path.join(config, "configuration.yaml"), "w") as f:
-        f.write("homeassistant:\n  name: Home\nconversation:\ndemo:\nlogger:\n  default: critical\n")
+        f.write("homeassistant:\n  name: Home\nconversation:\ndemo:\nlogger:\n  default: critical\n"
+                f"http:\n  server_host: 127.0.0.1\n  server_port: {_free_port()}\n")
     hass = await bootstrap.async_setup_hass(runner.RuntimeConfig(config_dir=config))
     await hass.async_start()
     await hass.async_block_till_done()
+    # A new port is only a trial: if nobody confirms it, Home Assistant stops after five minutes.
+    await (await async_get_and_load_store(hass)).async_promote_pending()
     for s in hass.states.async_all():
         async_expose_entity(hass, "conversation", s.entity_id, s.entity_id in EXPOSED)
     await hass.config_entries.async_add(ConfigEntry(

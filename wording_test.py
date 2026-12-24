@@ -16,6 +16,7 @@ import sentry_tracing
 
 ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=10)
+ap.add_argument("--case", action="append", help="only this case; can be repeated")
 args = ap.parse_args()
 OUT = house.output_file("wording", args)
 SESSION = time.strftime("%Y%m%d-%H%M%S")
@@ -40,7 +41,11 @@ CASES = {
     "right now": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Is my front door locked right now?"),
     "are you sure": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Are you sure?"),
     "and now": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "And now?"),
+    # the old state comes from a command, not from a reading
+    "after a command": ("light.bed_light", "on", "off", ON, "Turn on the bed light.", "Is the bed light on?"),
 }
+if args.case:
+    CASES = {name: CASES[name] for name in args.case}
 
 
 async def main():
