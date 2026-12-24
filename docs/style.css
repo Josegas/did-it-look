@@ -34,8 +34,20 @@ main { display: grid; grid-template-columns: minmax(20rem, 5fr) 7fr; border-bloc
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1rem;
   padding: 2rem 1rem 1.25rem; min-height: 38rem;
 }
+.house, .house > * { position: relative; }
+.house::before {  /* the light of the lamp on the wall */
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(circle at var(--x) var(--y), var(--light) 0, transparent 26rem), rgb(28 42 86 / .5);
+}
+.house { --x: 15%; --y: 10.2rem; --light: transparent; }
+.house[data-lamp="green"] { --light: #46d98a; --bulb: #7dffb5; }
+.house[data-lamp="red"] { --light: #ff4a3d; --bulb: #ff8a7d; }
+.house[data-lamp="green"]::before, .house[data-lamp="red"]::before { opacity: 1; }
+.house > .lamp { position: absolute; top: 0; left: var(--x); width: 6rem; margin-left: -3rem; }
+.bulb { fill: var(--bulb, #eef4f5); transition: fill .2s; }
 .doorway {
-  position: relative; width: min(15rem, 60vw); aspect-ratio: 5 / 9.4; perspective: 900px;
+  margin-left: 4rem;  /* room for the lamp */
+  width: min(15rem, 60vw); aspect-ratio: 5 / 9.4; perspective: 900px;
   border: .8rem solid var(--skirting); border-bottom: 0; background: var(--night);
 }
 .night { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -115,7 +127,10 @@ code { font-size: .95em; }
 @media (max-width: 52rem) {
   main { grid-template-columns: 1fr; }
   .house { min-height: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 1rem 1rem 0; gap: 1.25rem; background: linear-gradient(var(--wall) 0 92%, #b48a5f 92%); }
-  .doorway { width: 7rem; border-width: .45rem; border-bottom: 0; flex: none; }
+  .house { --x: calc(50% + 4.6rem); --y: 2.9rem; }
+  .house::before { background: radial-gradient(circle at var(--x) var(--y), var(--light) 0, transparent 14rem), rgb(28 42 86 / .5); }
+  .house > .lamp { width: 3.4rem; margin-left: -1.7rem; top: -2.3rem; }
+  .doorway { margin: 0; width: 7rem; border-width: .45rem; border-bottom: 0; flex: none; }
   .state { flex-direction: column; margin-bottom: 1.75rem; padding: .75rem; text-align: center; }
   .lock, .knob { width: .8rem; height: .8rem; }
   .bolt { width: .55rem; height: .2rem; margin: -.1rem -.275rem; }

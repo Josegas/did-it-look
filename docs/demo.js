@@ -68,6 +68,8 @@ function draw() {
   document.querySelector(`input[value=${version}]`).checked = true;
 
   const done = waiting ? turns.slice(0, -1) : turns;
+  // Like the installed version: the lamp keeps the color of the last answer, and it does not know if the door moved.
+  $("house").dataset.lamp = !done.length ? "off" : done.at(-1)[1].looked ? "green" : "red";
   const looked = done.filter(([, t]) => t.looked).length, wrong = done.filter(([l, t]) => isWrong(t, l)).length;
   $("score").textContent = !done.length ? "" : `${done.length} asked, ${looked} looked, ${wrong} wrong.`
     + (done.length === LONGEST ? " The recording ends here." : "");
