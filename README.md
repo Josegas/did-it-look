@@ -11,9 +11,12 @@ The answer sounds perfect, so nobody notices. In a trace it is obvious: the step
 **[Try it](https://josegas.github.io/did-it-look/)**: ask about the door, unlock it and ask again. The page plays back
 answers recorded from a real Home Assistant, so there is nothing to install.
 
+![The demo page. The door is locked and the house says so. Someone unlocks it, and the house still says locked, because the step that reads the lock is missing. With the fix it says unlocked](docs/images/demo.gif)
+
 This repository has:
 
-- a test that asks a real Home Assistant, moves the lock by hand and checks two things: did it look, and was it right
+- a test that asks a real Home Assistant, moves the lock without telling it and checks two things: did it look, and was
+  it right
 - tracing of every question, model call and tool call with [Sentry Agent Tracing](https://docs.sentry.io/product/agents/)
 - a fix in code, compared with the behavior today and with the fix already proposed
 
@@ -89,6 +92,35 @@ five again in the same conversation. Ten conversations per variant:
 The model gives nearly the same answers every time, so read this as one conversation that fails reliably, not as fifty
 separate proofs.
 
+### Other models
+
+The same tests with three more local models. `prompt` was measured only where the problem appears.
+
+| Model | Variant | Looked at the lock | Wrong, door open | Five devices, second round: wrong |
+|---|---|---|---|---|
+| `qwen3:4b-instruct`, the default | `base` | 30/300 | 90/90 | 50/50 |
+| | `prompt` | 116/300 | 51/90 | 50/50 |
+| | **`refresh`** | **300/300** | **0/90** | **0/50** |
+| `ministral-3:3b` | `base` | 153/300 | 31/90 | 46/50 |
+| | `prompt` | 291/300 | 0/90 | 0/50 |
+| | **`refresh`** | **300/300** | **0/90** | **0/50** |
+| `llama3.1:8b` | `base` | 300/300 | 0/90 | 0/50 |
+| | `refresh` | 300/300 | 0/90 | 0/50 |
+| `granite4:micro` | `base` | 809/900 | 6/270 | 0/50 |
+| | `refresh` | 799/900 | 18/270 | 0/50 |
+
+- Qwen3 and Ministral answer from memory. Llama and Granite do not.
+- **The text of the PR is enough for Ministral.** There it does as well as `refresh`. With Qwen3 it is not enough. An
+  instruction works only if the model follows it.
+- **Granite fails in another way, and `refresh` does not repair it.** In 24 of 200 conversations its first call asked for
+  an area that does not exist, such as "Front Door", and Home Assistant returned an error. In 22 of them it repeated the
+  mistake until the end, and sometimes it still said "The front door is locked." There is no good reading to take again.
+- `refresh` does not cause it. If nothing in the house has changed, the model receives exactly the same conversation with
+  the fix or without it, and [a test](tests/test_refresh_fix.py) checks that. The first call failed in 10 of 100
+  conversations without the fix and in 14 of 100 with it, which is within chance.
+- In the follow-up questions, Ministral gets 40 of 40 with the fix and without it, and Granite 34 and 35. Llama already
+  loses the thread by itself: 69 of 120 without the fix and 59 of 120 with it, again within chance.
+
 ### The fix
 
 Every other variant hopes that the model decides to look again. [`refresh`](refresh_fix.py) does not ask. Before each
@@ -99,11 +131,11 @@ history. An earlier answer stays only if what it was based on is still true. The
 
 ### Limits
 
-- It is a demo house, not a real one, and one model so far.
+- It is a demo house, not a real one, with four small local models. No cloud model was measured.
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
 - `refresh` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
 - `refresh` only repeats readings that were already made. The first time you ask about a device, the model still has to
-  look by itself.
+  look by itself, and with the right arguments.
 - With `refresh`, "it looked" means that the code read the house before the answer, not that the model asked for it.
 
 ### What did not work
@@ -126,6 +158,17 @@ claims a state without a successful reading of that device gets `house.unverifie
 them. When it finds one, it sends an email:
 
 <img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
+
+Would that rule have caught the mistakes? The saved answers say yes. Of 6,840 answers from the four models, 417 were
+wrong, and the rule flags all 417. No wrong answer came after a reading. It also flags 502 answers that were right by
+luck or are not graded, which is the point: nobody had looked.
+
+| Model | Answers | Wrong | Wrong and flagged | Flagged in total |
+|---|---|---|---|---|
+| `qwen3:4b-instruct` | 2,840 | 313 | 313 | 643 |
+| `ministral-3:3b` | 1,200 | 80 | 80 | 204 |
+| `granite4:micro` | 2,000 | 24 | 24 | 72 |
+| `llama3.1:8b` | 800 | 0 | - | 0 |
 
 ## Run it
 
@@ -170,5 +213,8 @@ the text of that PR.
 
 Built on [Home Assistant](https://github.com/home-assistant/core), [Ollama](https://github.com/ollama/ollama),
 [Qwen3](https://github.com/QwenLM/Qwen3) and the [Sentry SDK for Python](https://github.com/getsentry/sentry-python).
+
+Also measured with [Ministral 3](https://ollama.com/library/ministral-3),
+[Granite 4](https://ollama.com/library/granite4) and [Llama 3.1](https://ollama.com/library/llama3.1).
 
 [MIT License](LICENSE)
