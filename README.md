@@ -41,6 +41,10 @@ Here is the wrong answer in Sentry. The door was unlocked, the assistant said lo
 
 ![Sentry trace of question 5. One model call and no tool call. real_state is unlocked and said is locked](docs/images/evidence.png)
 
+Every question carries its version, so Sentry can compare them. Ten more conversations of each:
+
+![Sentry chart and table. In 100 questions per version, today answered 90 without looking and 30 wrong, the proposed prompt 65 and 24, and the fix none](docs/images/versions.png)
+
 The text of the PR does help, but it wears off. It looked at the second question in 18 of 30 conversations, at the
 fourth in none, and at the fifth, right after the door was opened, in 3.
 
@@ -107,25 +111,29 @@ The same tests with three more local models. `prompt` was measured only where th
 | `llama3.1:8b` | `base` | 300/300 | 0/90 | 0/50 |
 | | `refresh` | 300/300 | 0/90 | 0/50 |
 | `granite4:micro` | `base` | 809/900 | 6/270 | 0/50 |
-| | `refresh` | 799/900 | 18/270 | 0/50 |
+| | **`refresh`** | **900/900** | **0/270** | **0/50** |
 
 - Qwen3 and Ministral answer from memory. Llama and Granite do not.
 - **The text of the PR is enough for Ministral.** There it does as well as `refresh`. With Qwen3 it is not enough. An
   instruction works only if the model follows it.
-- **Granite fails in another way, and `refresh` does not repair it.** In 24 of 200 conversations its first call asked for
-  an area that does not exist, such as "Front Door", and Home Assistant returned an error. In 22 of them it repeated the
-  mistake until the end, and sometimes it still said "The front door is locked." There is no good reading to take again.
-- `refresh` does not cause it. If nothing in the house has changed, the model receives exactly the same conversation with
-  the fix or without it, and [a test](tests/test_refresh_fix.py) checks that. The first call failed in 10 of 100
-  conversations without the fix and in 14 of 100 with it, which is within chance.
-- In the follow-up questions, Ministral gets 40 of 40 with the fix and without it, and Granite 34 and 35. Llama already
-  loses the thread by itself: 69 of 120 without the fix and 59 of 120 with it, again within chance.
+- **Granite makes a different mistake, and the trace shows it.** In 10 of 100 conversations, 90 about the door and 10
+  about the five devices, its first call asked for an *area* that does not exist, such as "Front Door", and Home
+  Assistant returned an error. In 9 of them it made the same mistake until the end, and in 2 it still said "The front
+  door is locked." With `refresh` it asked for a wrong area in 4 of 100 new conversations. In all 4 it got the reading,
+  and none of the 1,000 answers was wrong.
+- In the follow-up questions, Ministral gets 40 of 40 with the fix and without it, and Granite 36 and 35. Llama already
+  loses the thread by itself: 69 of 120 without the fix and 63 of 120 with it, which is within chance.
+
+![Two Sentry traces of Granite. Today the reading fails, because it asked for an area called Front Door, and it says locked anyway. With the fix it asks for the same area, gets the reading and says unlocked](docs/images/wrong-area.png)
 
 ### The fix
 
 Every other variant hopes that the model decides to look again. [`refresh`](refresh_fix.py) does not ask. Before each
 answer the code takes the earlier readings again, which takes about a millisecond, and puts the new values in the
 history. An earlier answer stays only if what it was based on is still true. The model never sees an old state.
+
+It also repairs a call that asks for the wrong thing. If the model wants the area "Front Door" and there is no such
+area, the code looks for a device with that name. If there is none either, the model gets the same error as today.
 
 `python report.py` rebuilds these tables from the files in [`results/`](results/).
 
@@ -135,7 +143,8 @@ history. An earlier answer stays only if what it was based on is still true. The
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
 - `refresh` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
 - `refresh` only repeats readings that were already made. The first time you ask about a device, the model still has to
-  look by itself, and with the right arguments.
+  look by itself.
+- The demo house has no areas set up. In a home that has them, asking for the wrong one may be more or less common.
 - With `refresh`, "it looked" means that the code read the house before the answer, not that the model asked for it.
 
 ### What did not work
@@ -146,6 +155,12 @@ history. An earlier answer stays only if what it was based on is still true. The
 - One more sentence in the note of `recap`, "This note is a reminder, not a question.", fixed "What did I just ask you
   about?", from 5 to 10 of 10. It also made the lock readings fall from 300 to 274 of 300, because in 4 of 30
   conversations the model decided that it could not read the house. A short trial had looked perfect.
+- My first `refresh` only repeated good readings. When Granite asked for a wrong area from the start there was none to
+  repeat, so it did not help: 799 of 900 looked and 18 of 270 wrong. That it did worse than today's 6 is chance, because
+  without a good reading the model receives the same conversation with the fix or without it.
+- To repair that, I first ignored the wrong area and read everything else. Asked about a basement window, which this
+  house does not have, Granite received the whole house and said "The basement window is closed." So now the name has to
+  match.
 
 Those files are in [`results/trials/`](results/trials/).
 
@@ -159,16 +174,22 @@ them. When it finds one, it sends an email:
 
 <img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
 
-Would that rule have caught the mistakes? The saved answers say yes. Of 6,840 answers from the four models, 417 were
-wrong, and the rule flags all 417. No wrong answer came after a reading. It also flags 502 answers that were right by
+Would that rule have caught the mistakes? The saved answers say yes. Of 6,840 answers from the four models, 399 were
+wrong, and the rule flags all 399. No wrong answer came after a reading. It also flags 464 answers that were right by
 luck or are not graded, which is the point: nobody had looked.
 
 | Model | Answers | Wrong | Wrong and flagged | Flagged in total |
 |---|---|---|---|---|
 | `qwen3:4b-instruct` | 2,840 | 313 | 313 | 643 |
 | `ministral-3:3b` | 1,200 | 80 | 80 | 204 |
-| `granite4:micro` | 2,000 | 24 | 24 | 72 |
+| `granite4:micro` | 2,000 | 6 | 6 | 16 |
 | `llama3.1:8b` | 800 | 0 | - | 0 |
+
+The rule has a blind spot: a device that does not exist. Asked "Is the back door locked?" in a house without one,
+Granite often reads the front door and says "Yes, the back door is locked." There was a reading, so nothing is flagged.
+I asked about four devices like that, twice each. Granite made up a state in 195 of 400 answers without the fix and in
+180 of 400 with it, and the rule misses 330 of those 375. The others almost never do it: Llama 3 of 80 without the fix
+and 4 of 80 with it, Ministral 0 and 1 of 80, and Qwen3 never.
 
 ## Run it
 
@@ -197,6 +218,7 @@ To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and ad
 | `followup_test.py` | what each fix breaks |
 | `wording_test.py` | other devices and other words |
 | `devices_test.py` | five devices in one conversation |
+| `unknown_test.py` | devices that the house does not have |
 | `refresh_fix.py` | the fix |
 | `history_fix.py` | the three earlier attempts |
 | `grade.py` | reads what an answer claims |
