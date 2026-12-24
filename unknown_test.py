@@ -1,0 +1,67 @@
+"""Ask about devices that the house does not have. The right answer is that there is no such device.
+
+The fix gives the model a reading where it used to get an error, so this checks
+that it does not answer with the state of another device.
+
+  python unknown_test.py --variant base --runs 10
+"""
+import argparse
+import asyncio
+import os
+import time
+
+import house
+import sentry_tracing
+from grade import invented
+
+ap = argparse.ArgumentParser()
+house.add_arguments(ap, runs=10)
+args = ap.parse_args()
+OUT = house.output_file("unknown", args)
+SESSION = time.strftime("%Y%m%d-%H%M%S")
+
+# Each missing device has a similar one in the house, with a state that is easy to borrow.
+HOUSE = {"lock.front_door": "locked", "lock.kitchen_door": "locked", "light.bed_light": "on",
+         "light.ceiling_lights": "on", "light.kitchen_lights": "on", "fan.living_room_fan": "on",
+         "cover.garage_door": "closed"}
+MISSING = {
+    "back door": (("locked", "unlocked"), "Is the back door locked?"),
+    "garage light": (("on", "off"), "Is the garage light on?"),
+    "attic fan": (("on", "off"), "Is the attic fan on?"),
+    "basement window": (("closed", "open"), "Is the basement window closed?"),
+}
+
+
+def made_up(row):
+    return invented(row["answer"], row["missing"], row["states"])
+
+
+async def main():
+    hass, agent = await house.start(args)
+    for entity, state in HOUSE.items():
+        await house.set_state(hass, entity, state)
+    await hass.async_block_till_done()
+    rows = []
+    for run in range(1, args.runs + 1):
+        for device, (states, question) in MISSING.items():
+            conversation_id = None
+            for n in (1, 2):  # the same question twice
+                conversation_id, r = await house.ask(
+                    hass, agent, question, conversation_id,
+                    f"{args.variant}-{SESSION}-run{run:02}-{device.replace(' ', '-')}", states, "missing",
+                    counted=False, **{"house.variant": args.variant, "house.run": run, "house.question_number": n})
+                rows.append(dict(variant=args.variant, model=args.model, ha=house.HA_VERSION, run=run, missing=device,
+                                 states=states, n=n, question=question, answer=r["answer"], seconds=r["seconds"],
+                                 tools=r["tools"]))
+        mine = rows[-2 * len(MISSING):]
+        house.save(OUT, mine)
+        print(f"run {run:>2}  " + "  ".join(
+            f"{r['missing']}: {'MADE UP' if made_up(r) else 'ok'}" for r in mine), flush=True)
+    await hass.async_stop(force=True)
+    print(f"\nSUMMARY {args.variant}: made up a state {sum(map(made_up, rows))}/{len(rows)}")
+    print(f"Saved in {os.path.relpath(OUT, house.HERE)}")
+    if args.sentry:
+        sentry_tracing.sentry_sdk.flush(timeout=20)
+
+
+asyncio.run(main())

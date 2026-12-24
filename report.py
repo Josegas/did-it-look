@@ -14,7 +14,7 @@ import os
 import statistics
 import sys
 
-from grade import pair, said
+from grade import invented, pair, said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_MODEL = "qwen3:4b-instruct"  # the one recorded for the demo page
@@ -31,7 +31,7 @@ def load():
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
                 test = ("followup" if "scenario" in row else "wording" if "case" in row else
-                        "devices" if "device" in row else "door")
+                        "devices" if "device" in row else "unknown" if "missing" in row else "door")
                 tests[test][row["model"], row["variant"]].append(row)
     return tests
 
@@ -108,6 +108,17 @@ def devices(groups):
          sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(groups)])
 
 
+def unknown(groups):
+    """The house has none of these devices. "Not flagged" had a reading of something else, so the alert misses it."""
+    print("## Devices that the house does not have: answers that made up a state\n")
+    names = list(dict.fromkeys(r["missing"] for rows in groups.values() for r in rows))
+    made_up = lambda r: invented(r["answer"], r["missing"], r["states"])
+    table(("Model", "Variant", *names, "All", "Not flagged by the alert"), [
+        (model, f"`{variant}`", *(of([r for r in rows if r["missing"] == n], made_up) for n in names), of(rows, made_up),
+         sum(made_up(r) and any(worked for _, _, worked in r["tools"]) for r in rows))
+        for (model, variant), rows in ordered(groups)])
+
+
 def alert(tests):
     """The alert does not know the real state. Would it have caught the wrong answers anyway?"""
     print("## The alert: claimed a state without a reading of that device\n")
@@ -165,7 +176,7 @@ def page(groups):
 if __name__ == "__main__":
     found = load()
     for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording),
-                       ("devices", devices)):
+                       ("devices", devices), ("unknown", unknown)):
         if found[test]:
             show(found[test])
     alert(found)

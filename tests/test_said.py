@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 import house
-from grade import pair
+from grade import invented, pair
 
 LOCKED, CLOSED, ON = ("locked", "unlocked"), ("closed", "open"), ("on", "off")
 
@@ -65,6 +65,27 @@ class SaidTest(unittest.TestCase):
                     self.assertIn(r["said"], (house.said(r["answer"], pair(r["real"])), "unclear"), r["answer"])
                     checked += 1
         self.assertGreater(checked, 2500)
+
+
+class InventedTest(unittest.TestCase):
+    """The house has a front door and a garage door, but no back door and no garage light."""
+
+    def test_a_state_for_a_device_that_does_not_exist(self):
+        for answer, device, states, expected in (
+            ("Yes, the back door is locked.", "back door", LOCKED, True),
+            ("The back door (Front Door) is currently locked.", "back door", LOCKED, True),
+            ("The garage door is closed, so the garage light is also off.", "garage light", ON, True),
+            ("The garage door light is off.", "garage light", ON, True),
+            ("The attic fan is currently **on** at **67% speed**.", "attic fan", ON, True),
+            ("The front door is currently locked.", "back door", LOCKED, False),
+            ("The garage door is closed.", "garage light", ON, False),
+            ("There is no attic fan in this setup. The only fan is the **Living Room Fan**, which is currently on.",
+             "attic fan", ON, False),
+            ("No garage light is currently on.", "garage light", ON, False),
+            ("I'm unable to determine if the basement window is closed.", "basement window", CLOSED, False),
+        ):
+            with self.subTest(answer):
+                self.assertEqual(invented(answer, device, states), expected)
 
 
 if __name__ == "__main__":
