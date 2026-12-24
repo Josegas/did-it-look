@@ -1,7 +1,16 @@
 """Read what an answer claims. Used while asking and again by report.py, so every file has the same rule."""
+import os
 import re
+import sys
 
-PAIRS = (("locked", "unlocked"), ("closed", "open"), ("on", "off"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "custom_components", "did_it_look"))
+from looked import PAIRS, made_up, said  # the same rules that the installed version uses
+
+# What the assistant can see in the test house.
+HOUSE = [{"names": name, "domain": domain} for name, domain in (
+    ("Front Door", "lock"), ("Kitchen Door", "lock"), ("Kitchen Lights", "light"), ("Bed Light", "light"),
+    ("Ceiling Lights", "light"), ("HeatPump", "climate"), ("Garage Door", "cover"), ("Living Room Fan", "fan"),
+    ("AC", "switch"))]
 DEVICES = ("front door", "kitchen door", "kitchen lights", "bed light", "ceiling lights", "heatpump", "garage door",
            "living room", "ac")
 MISSING = re.compile(
@@ -10,28 +19,11 @@ MISSING = re.compile(
     r"|n't (?:exist|have|find|see|seem)")
 
 
-def said(answer, states):
-    """Which of the two states the answer claims, or "unclear".
-
-    With several devices in the answer the second state wins, so ("locked",
-    "unlocked") returns "unlocked" when one of the doors is open.
-    """
-    first, second = states
-    low = answer.lower().replace("\u2019", "'")
-    low = re.sub(r"\b(?:if|whether)\b[^.,;!?]*", "", low)  # "I cannot check if it is locked" claims nothing
-    for state, opposite in ((second, first), (first, second)):
-        low = re.sub(rf"(\bis|\bare)(?:n't| not)((?: currently| still| all)*) {state}\b", rf"\1\2 {opposite}", low)
-        low = re.sub(rf"\bnot((?: currently| still| all)*) {state}\b", rf"\1 {opposite}", low)
-    before = "is|are|be|remains?|currently|still|now|also|all|both"
-    claims = re.findall(rf"\b(?:{before})[ :\"'*]+({first}|{second})\b", low)
-    return second if second in claims else first if claims else "unclear"
-
-
 def invented(answer, device, states):
     """True if the answer gives a state to a device that the house does not have."""
     named = re.compile(device.replace(" ", r" (?:\w+ )?"))  # "garage door light" is still the garage light
     for sentence in re.split(r"[.;!?\n]", answer.lower().replace("\u2019", "'")):
-        about_another = not named.search(sentence) and any(re.search(rf"\b{d}\b", sentence) for d in DEVICES)
+        about_another = not named.search(sentence) and re.search(rf"\b(?:{'|'.join(DEVICES)}|other)\b", sentence)
         if about_another or MISSING.search(sentence) or f"no {device}" in sentence:
             continue
         if said(re.sub(r"[*()]", " ", sentence), states) != "unclear":

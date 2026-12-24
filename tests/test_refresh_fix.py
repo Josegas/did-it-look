@@ -5,7 +5,8 @@ import types
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "custom_components", "did_it_look"))
 
 from homeassistant.components.conversation.chat_log import (
     AssistantContent, SystemContent, ToolResultContent, UserContent)
@@ -51,6 +52,14 @@ class Refresh(unittest.IsolatedAsyncioTestCase):
         for state in ("locked", "unlocked", "unlocked", "locked", "unlocked"):
             house.state = state
             self.assertEqual(await house.ask(), f"It is {state}.")
+
+    async def test_the_log_may_not_come_first(self):
+        house = House()
+        answer = refresh_fix.wrap(lambda self, kind, log: self._model(log))  # as in Home Assistant Cloud
+        house.answer = lambda house, log: answer(house, "conversation", log)
+        await house.ask()
+        house.state = "unlocked"
+        self.assertEqual(await house.ask(), "It is unlocked.")
 
     async def test_answers_that_are_still_true_stay(self):
         house = House()

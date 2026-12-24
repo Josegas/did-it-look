@@ -1,55 +1,70 @@
 """Send what the Home Assistant agent does to Sentry Agent Tracing.
 
-Home Assistant talks to the model through the `ollama` library, which Sentry does
-not instrument on its own, so the three kinds of spans are created here:
+Home Assistant's default local model answers through the `ollama` library, which Sentry
+does not instrument on its own, so the three kinds of spans are created here:
 
   invoke_agent   one per question            -> question()
   chat           one per call to the model   -> ollama.AsyncClient.chat
   execute_tool   one per tool call           -> APIInstance.async_call_tool
 
+For the libraries that Sentry knows (OpenAI, Anthropic and Google) it makes the chat span itself.
 Home Assistant itself is not modified.
 """
 import contextlib
+import contextvars
 import functools
+import importlib
 import json
-import os
 import time
 
 # Home Assistant must be imported before sentry_sdk. The other way around fails with
 # "RuntimeError: httpcore was already imported".
 from homeassistant.helpers import llm
 
-import ollama
 import sentry_sdk
 
 AGENT = "Home Assistant"
-HERE = os.path.dirname(os.path.abspath(__file__))
+KNOWN = (("openai", "OpenAIIntegration"), ("anthropic", "AnthropicIntegration"),
+         ("google_genai", "GoogleGenAIIntegration"))
+_question = contextvars.ContextVar("did_it_look_question", default=None)  # the span of the current question
+_send_text = True  # the questions, the answers and what the tools return
 
 
-def read_dsn():
-    """Return SENTRY_DSN from the environment or from the .env file."""
-    if dsn := os.environ.get("SENTRY_DSN"):
-        return dsn
-    with contextlib.suppress(FileNotFoundError), open(os.path.join(HERE, ".env")) as f:
-        for line in f:
-            key, _, value = line.strip().partition("=")
-            if key == "SENTRY_DSN":
-                return value.strip().strip("\"'") or None
-    return None
+def setup(dsn, send_text=True, **options):
+    """Start Sentry and wrap the model and tool calls.
 
-
-def setup(dsn, **options):
-    """Start Sentry and wrap the model and tool calls."""
+    Without send_text, Sentry gets the steps, the times, the tokens and the verdict, but no words.
+    """
+    global _send_text
+    _send_text = send_text
     sentry_sdk.init(
         dsn=dsn,
         traces_sample_rate=1.0,
-        auto_enabling_integrations=False,  # only our spans, no HTTP noise
-        server_name="door-test",           # do not send the name of the computer
+        default_integrations=False,        # only the agent: no logs and no errors of the house
+        auto_enabling_integrations=False,
+        integrations=list(_known_libraries()),
+        data_collection={"gen_ai": {"inputs": send_text, "outputs": send_text}},
+        server_name="home",                # do not send the name of the computer
         **options,
     )
-    if not hasattr(ollama.AsyncClient.chat, "__wrapped__"):
-        ollama.AsyncClient.chat = _traced_chat(ollama.AsyncClient.chat)
+    with contextlib.suppress(ImportError):
+        import ollama
+        if not hasattr(ollama.AsyncClient.chat, "__wrapped__"):
+            ollama.AsyncClient.chat = _traced_chat(ollama.AsyncClient.chat)
+    if not hasattr(llm.APIInstance.async_call_tool, "traced"):
         llm.APIInstance.async_call_tool = _traced_tool(llm.APIInstance.async_call_tool)
+        llm.APIInstance.async_call_tool.traced = True
+
+
+def _known_libraries():
+    for name, integration in KNOWN:
+        with contextlib.suppress(ImportError, sentry_sdk.integrations.DidNotEnable):  # not installed in this house
+            yield getattr(importlib.import_module(f"sentry_sdk.integrations.{name}"), integration)()
+
+
+def _words(attributes):
+    """Keep what people say at home and what the house answers only if the owner allows it."""
+    return attributes if _send_text else {}
 
 
 @contextlib.contextmanager
@@ -61,15 +76,19 @@ def question(text, conversation_id, **facts):
         with sentry_sdk.start_span(
             name=f"invoke_agent {AGENT}",
             parent_span=None,
-            attributes=_common("invoke_agent") | {
-                "gen_ai.input.messages": json.dumps([_text("user", text)]), **facts},
+            attributes=_common("invoke_agent") | facts | _words({
+                "gen_ai.input.messages": json.dumps([_text("user", text)])}),
         ) as span:
-            yield span
+            token = _question.set(span)
+            try:
+                yield span
+            finally:
+                _question.reset(token)
 
 
 def answer(span, text, **facts):
     """Add the final answer and our own checks to a question."""
-    span.set_attributes({"gen_ai.output.messages": json.dumps([_text("assistant", text)]), **facts})
+    span.set_attributes(facts | _words({"gen_ai.output.messages": json.dumps([_text("assistant", text)])}))
 
 
 def _common(operation):
@@ -82,7 +101,7 @@ def _text(role, text):
 
 def _fail(span, err):
     span.status = "error"
-    span.set_attributes({"error.type": type(err).__name__, "sentry.status.message": repr(err)})
+    span.set_attributes({"error.type": type(err).__name__} | _words({"sentry.status.message": repr(err)}))
 
 
 def _to_sentry(messages):
@@ -123,10 +142,11 @@ def _traced_chat(original):
             "gen_ai.request.model": model,
             "gen_ai.response.model": model,
             "gen_ai.response.streaming": bool(kwargs.get("stream")),
+        } | _words({
             "gen_ai.system_instructions": system,
             "gen_ai.input.messages": json.dumps(messages),
             "gen_ai.tool.definitions": json.dumps(kwargs.get("tools") or [], default=str),
-        })
+        }))
         started = time.monotonic()
         try:
             result = await original(self, *args, **kwargs)
@@ -169,21 +189,21 @@ def _finish_chat(span, chunks):
     tokens_in, tokens_out = last.prompt_eval_count or 0, last.eval_count or 0
     span.set_attributes({
         "gen_ai.response.model": last.model or "unknown",
-        "gen_ai.output.messages": json.dumps([{"role": "assistant", "parts": parts}]),
         "gen_ai.response.finish_reasons": json.dumps(["tool_calls" if calls else last.done_reason]),
         "gen_ai.usage.input_tokens": tokens_in,
         "gen_ai.usage.output_tokens": tokens_out,
         "gen_ai.usage.total_tokens": tokens_in + tokens_out,
-    })
+    } | _words({"gen_ai.output.messages": json.dumps([{"role": "assistant", "parts": parts}])}))
 
 
 def _traced_tool(original):
     @functools.wraps(original)
     async def async_call_tool(self, tool_input):
+        # The model may still be streaming, and the tool must hang from the question, not from that call.
+        parent = {"parent_span": _question.get()} if _question.get() else {}
         with sentry_sdk.start_span(name=f"execute_tool {tool_input.tool_name}", attributes=_common("execute_tool") | {
             "gen_ai.tool.name": tool_input.tool_name,
-            "gen_ai.tool.call.arguments": json.dumps(tool_input.tool_args, default=str),
-        }) as span:
+        } | _words({"gen_ai.tool.call.arguments": json.dumps(tool_input.tool_args, default=str)}), **parent) as span:
             try:
                 result = await original(self, tool_input)
             except Exception as err:
@@ -191,7 +211,7 @@ def _traced_tool(original):
                 raise
             if result.error:
                 span.status = "error"
-            span.set_attribute("gen_ai.tool.call.result", json.dumps(
-                {"data": result.data, "error": result.error}, default=str))
+            span.set_attributes(_words({"gen_ai.tool.call.result": json.dumps(
+                {"data": result.data, "error": result.error}, default=str)}))
             return result
     return async_call_tool

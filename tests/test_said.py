@@ -83,6 +83,8 @@ class InventedTest(unittest.TestCase):
              "attic fan", ON, False),
             ("No garage light is currently on.", "garage light", ON, False),
             ("I'm unable to determine if the basement window is closed.", "basement window", CLOSED, False),
+            ("The porch light is not present in the current live context. However, all other lights in the home are on.",
+             "porch light", ON, False),
         ):
             with self.subTest(answer):
                 self.assertEqual(invented(answer, device, states), expected)

@@ -1,0 +1,44 @@
+blueprint:
+  name: Did it look? The lamp
+  description: >-
+    Red when your assistant says something about the house without looking at it.
+    Green when it looked. Off when there was nothing to check.
+  domain: automation
+  source_url: https://github.com/Josegas/did-it-look/blob/main/blueprints/automation/did_it_look/lamp.yaml
+  input:
+    lamp:
+      name: Lamp
+      description: A lamp with colors
+      selector:
+        entity:
+          filter:
+            - domain: light
+    brightness:
+      name: Brightness
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+
+mode: queued
+
+triggers:
+  - trigger: event
+    event_type: did_it_look_answer
+
+actions:
+  - choose:
+      - conditions: "{{ trigger.event.data.looked is none }}"
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: !input lamp
+    default:
+      - action: light.turn_on
+        target:
+          entity_id: !input lamp
+        data:
+          color_name: "{{ 'green' if trigger.event.data.looked else 'red' }}"
+          brightness_pct: !input brightness

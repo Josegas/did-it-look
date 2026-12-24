@@ -2,6 +2,9 @@ homeassistant==2026.12.3
 ollama==0.6.2
 hassil==3.13.1
 home-assistant-intents==2026.12.1
+home-assistant-frontend==20261125.7
+pymicro-vad==1.0.1
+pyspeex-noise==1.0.2
 gazetteer-matcher==1.1.0
 openai==3.26.0
 SQLAlchemy==2.1.9

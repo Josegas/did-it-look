@@ -13,6 +13,7 @@ a device. It may repeat that mistake until the end of the conversation, so when 
 area does not exist, the code looks for a device with that name.
 """
 import dataclasses
+import functools
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar, intent, llm
@@ -77,14 +78,17 @@ def wrap_tool(async_call):
 
 def wrap(handle_chat_log):
     """Wrap the method that sends the chat log to the model."""
-    async def with_fresh_readings(self, log, *args, **kwargs):
+    @functools.wraps(handle_chat_log)
+    async def with_fresh_readings(self, *args, **kwargs):
+        # Home Assistant Cloud sends the kind of task first, and then the log.
+        log = next(a for a in (*args, *kwargs.values()) if hasattr(a, "llm_api"))
         if not log.llm_api:
-            return await handle_chat_log(self, log, *args, **kwargs)
+            return await handle_chat_log(self, *args, **kwargs)
         original = log.content
         log.content, fresh = await refresh(log)
         sent = len(log.content)
         try:
-            return await handle_chat_log(self, log, *args, **kwargs)
+            return await handle_chat_log(self, *args, **kwargs)
         finally:
             new = log.content[sent:]
             log.content = original + new

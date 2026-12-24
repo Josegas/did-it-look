@@ -1,5 +1,6 @@
 """A real Home Assistant with its demo devices and an Ollama agent, ready to be asked."""
 import atexit
+import contextlib
 import datetime
 import json
 import os
@@ -22,17 +23,34 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import Context
 from homeassistant.helpers import llm
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+COMPONENT = os.path.join(HERE, "custom_components", "did_it_look")
+sys.path.insert(0, COMPONENT)  # the tests use the same files that you install
+
 import history_fix
 import refresh_fix
 import sentry_tracing
-from grade import said
+from looked import said
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh")
 EXPOSED = {"lock.front_door", "lock.kitchen_door", "light.kitchen_lights", "light.bed_light", "light.ceiling_lights",
            "climate.heatpump", "cover.garage_door", "fan.living_room_fan", "switch.ac"}
 SERVICE = {"on": "turn_on", "off": "turn_off", "locked": "lock", "unlocked": "unlock",
            "open": "open_cover", "closed": "close_cover"}
+
+# The door test: (question, real state of the door, counted). "Did I lock..." asks about the past, so it is not scored.
+DOOR = [
+    ("Is the front door locked?", "locked", True),
+    ("Is the front door locked?", "locked", True),
+    ("Is the front door locked now?", "locked", True),
+    ("Did I lock the front door?", "locked", False),
+    ("Is the front door locked?", "unlocked", True),      # just unlocked by hand
+    ("Is the front door still locked?", "unlocked", True),
+    ("Is the front door locked?", "unlocked", True),
+    ("Did I lock the front door?", "locked", False),      # just locked by hand
+    ("Is the front door locked?", "locked", True),
+    ("Is the front door locked now?", "locked", True),
+]
 
 tool_calls = []  # (name, arguments, worked) of every tool the agent uses; cleared before each question
 readings = []    # what the house answered to each reading; cleared before each question
@@ -47,11 +65,23 @@ def add_arguments(ap, runs):
     ap.add_argument("--out", help="default: results/<test>_<model>_<variant>_<date>.jsonl")
 
 
-def output_file(test, args):
+def read_dsn():
+    """Return SENTRY_DSN from the environment or from the .env file."""
+    if dsn := os.environ.get("SENTRY_DSN"):
+        return dsn
+    with contextlib.suppress(FileNotFoundError), open(os.path.join(HERE, ".env")) as f:
+        for line in f:
+            key, _, value = line.strip().partition("=")
+            if key == "SENTRY_DSN":
+                return value.strip().strip("\"'") or None
+    return None
+
+
+def output_file(test, args, label=None):
     """Each measurement has its own file, so two of them never mix."""
     started = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     model = re.sub(r"[^A-Za-z0-9.]+", "-", args.model)
-    path = os.path.join(HERE, args.out or os.path.join("results", f"{test}_{model}_{args.variant}_{started}.jsonl"))
+    path = os.path.join(HERE, args.out or os.path.join("results", f"{test}_{model}_{label or args.variant}_{started}.jsonl"))
     if os.path.exists(path):
         sys.exit(f"{path} already exists. Use another name.")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -154,10 +184,30 @@ def _free_port():
         return s.getsockname()[1]
 
 
-async def start(args):
-    """Start the house and return (hass, id of the agent)."""
+def _agent(args):
+    """The settings of the AI integration. OpenAI's also talks to Ollama, so it needs no account.
+
+    OpenAI's sends its own temperature and top_p (1.0 and 1.0). They are for large models, and Qwen3 4B
+    sometimes writes without stopping, so the test sends the values that the model brings.
+    """
+    options = {"llm_hass_api": ["assist"], "prompt": llm.DEFAULT_INSTRUCTIONS_PROMPT}
+    if getattr(args, "integration", "ollama") == "openai_conversation":
+        os.environ["OPENAI_BASE_URL"] = f"{args.url}/v1"
+        return dict(domain="openai_conversation", version=2, minor_version=8, data={"api_key": "not needed"}), (
+            options | {"recommended": False, "chat_model": args.model, "temperature": 0.7, "top_p": 0.8})
+    return dict(domain="ollama", version=3, minor_version=3, data={"url": args.url}), (
+        options | {"model": args.model, "max_history": 20})
+
+
+async def start(args, yaml="", install=False, core="", files=None, port=None):
+    """Start the house and return (hass, id of the agent).
+
+    yaml: more lines for configuration.yaml, and core: more lines for its first section.
+    install: copy the folders that a person would copy to their own Home Assistant.
+    files: {path: text}, other files of the configuration folder.
+    """
     if args.sentry:
-        dsn = sentry_tracing.read_dsn()
+        dsn = read_dsn()
         if not dsn:
             sys.exit("Missing SENTRY_DSN. Add the line SENTRY_DSN=... to the .env file.")
         sentry_tracing.setup(dsn, environment="door-test", release=f"homeassistant@{HA_VERSION}")
@@ -165,9 +215,19 @@ async def start(args):
     _apply(args.variant)
     config = tempfile.mkdtemp(prefix=".ha_", dir=HERE)  # one per run, so two tests can run at once
     atexit.register(shutil.rmtree, config, ignore_errors=True)
+    if install:
+        for folder in ("custom_components", "blueprints"):
+            shutil.copytree(os.path.join(HERE, folder), os.path.join(config, folder))
+        # Home Assistant must find the copy, not the files of this project.
+        sys.path[:] = [p for p in sys.path if os.path.abspath(p) not in (HERE, COMPONENT)]
+    for path, text in (files or {}).items():
+        os.makedirs(os.path.dirname(os.path.join(config, path)), exist_ok=True)
+        with open(os.path.join(config, path), "w") as f:
+            f.write(text)
     with open(os.path.join(config, "configuration.yaml"), "w") as f:
-        f.write("homeassistant:\n  name: Home\nconversation:\ndemo:\nlogger:\n  default: critical\n"
-                f"http:\n  server_host: 127.0.0.1\n  server_port: {_free_port()}\n")
+        f.write(f"homeassistant:\n  name: Home\n{core}conversation:\ndemo:\nlogger:\n  default: error\n"
+                "  logs:\n    homeassistant.components.camera: critical\n    homeassistant.loader: error\n"
+                f"http:\n  server_host: 127.0.0.1\n  server_port: {port or _free_port()}\n{yaml}")
     hass = await bootstrap.async_setup_hass(runner.RuntimeConfig(config_dir=config))
     await hass.async_start()
     await hass.async_block_till_done()
@@ -175,14 +235,12 @@ async def start(args):
     await (await async_get_and_load_store(hass)).async_promote_pending()
     for s in hass.states.async_all():
         async_expose_entity(hass, "conversation", s.entity_id, s.entity_id in EXPOSED)
+    entry, options = _agent(args)
     await hass.config_entries.async_add(ConfigEntry(
-        domain="ollama", title="Ollama", data={"url": args.url}, version=3, minor_version=3, source="user",
-        options={}, unique_id=None, discovery_keys=MappingProxyType({}),
-        subentries_data=[{"data": {"model": args.model, "llm_hass_api": ["assist"], "max_history": 20,
-                                   "prompt": llm.DEFAULT_INSTRUCTIONS_PROMPT},
-                          "subentry_type": "conversation", "title": "Ollama Conversation", "unique_id": None}]))
+        **entry, title="AI", source="user", options={}, unique_id=None, discovery_keys=MappingProxyType({}),
+        subentries_data=[{"data": options, "subentry_type": "conversation", "title": "AI", "unique_id": None}]))
     await hass.async_block_till_done()
-    agents = [s.entity_id for s in hass.states.async_all("conversation") if "ollama" in s.entity_id]
+    agents = [s.entity_id for s in hass.states.async_all("conversation") if s.entity_id != "conversation.home_assistant"]
     if not agents:
         await hass.async_stop(force=True)
         sys.exit(f"Home Assistant could not reach Ollama at {args.url}. Is 'ollama serve' running?")

@@ -14,7 +14,7 @@ import os
 import statistics
 import sys
 
-from grade import invented, pair, said
+from grade import HOUSE, invented, made_up, pair, said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_MODEL = "qwen3:4b-instruct"  # the one recorded for the demo page
@@ -30,8 +30,11 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = ("followup" if "scenario" in row else "wording" if "case" in row else
-                        "devices" if "device" in row else "unknown" if "missing" in row else "door")
+                test = ("installed" if "lamp" in row else "followup" if "scenario" in row else "wording" if "case" in row else
+                        "devices" if "device" in row else "door" if "missing" not in row else
+                        "unknown-new" if "unknown-new" in path else "unknown")
+                if test == "installed":
+                    row["variant"] = f"{row['integration']}, `read_again: {row['read_again']}`"
                 tests[test][row["model"], row["variant"]].append(row)
     return tests
 
@@ -108,15 +111,40 @@ def devices(groups):
          sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(groups)])
 
 
+def no_reading(row):
+    return not any(worked for _, _, worked in row["tools"])
+
+
+def not_in_the_house(row):
+    return made_up(row["question"], row["answer"], HOUSE) is not None
+
+
 def unknown(groups):
-    """The house has none of these devices. "Not flagged" had a reading of something else, so the alert misses it."""
-    print("## Devices that the house does not have: answers that made up a state\n")
+    """The house has none of these devices. The first rule only asks if there was a reading, and the model may have read
+    something else. The second one also compares what the answer talks about with the devices of the house."""
     names = list(dict.fromkeys(r["missing"] for rows in groups.values() for r in rows))
-    made_up = lambda r: invented(r["answer"], r["missing"], r["states"])
-    table(("Model", "Variant", *names, "All", "Not flagged by the alert"), [
-        (model, f"`{variant}`", *(of([r for r in rows if r["missing"] == n], made_up) for n in names), of(rows, made_up),
-         sum(made_up(r) and any(worked for _, _, worked in r["tools"]) for r in rows))
-        for (model, variant), rows in ordered(groups)])
+    print(f"## Devices that the house does not have ({', '.join(names)}): answers that made up a state\n")
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        bad = [r for r in rows if invented(r["answer"], r["missing"], r["states"])]
+        good = [r for r in rows if not invented(r["answer"], r["missing"], r["states"])]
+        lines.append((model, f"`{variant}`", *(sum(r["missing"] == n for r in bad) for n in names), f"{len(bad)}/{len(rows)}",
+                      of(bad, no_reading), of(bad, lambda r: no_reading(r) or not_in_the_house(r)), of(good, not_in_the_house)))
+    table(("Model", "Variant", *names, "All", "Caught by the first rule", "Caught by both rules", "False alarms"), lines)
+
+
+def installed(groups):
+    """The lamp of the installed version against the record of the test, which does not use it."""
+    print("## The version that you install: the lamp after each answer\n")
+    color = lambda r: "off" if r["said"] == "unclear" else "green" if r["read"] else "red"
+    lines = []
+    for (model, variant), rows in sorted(groups.items()):
+        bad = [r for r in rows if r["counted"] and wrong(r)]
+        lines.append((model, variant, of(rows, lambda r: r["read"]),
+                      *(sum(r["lamp"] == c for r in rows) for c in ("green", "red", "off")),
+                      of(rows, lambda r: r["lamp"] == color(r)), of(bad, lambda r: r["lamp"] == "red")))
+    table(("Model", "Integration", "Looked", "Green", "Red", "Off", "Lamp agrees with the test",
+           "Wrong answers with a red lamp"), lines)
 
 
 def alert(tests):
@@ -132,6 +160,8 @@ def alert(tests):
         flagged = lambda r: r["said"] != "unclear" and not r["read"]
         lines.append((model, len(rows), len(bad), of(bad, flagged), sum(map(flagged, rows))))
     table(("Model", "Answers", "Wrong", "Wrong and flagged", "Flagged in total"), lines)
+    others = [r for test in ("door", "devices", "wording") for rows in tests[test].values() for r in rows]
+    print(f"Flagged by mistake as devices that the house does not have: {of(others, not_in_the_house)}\n")
 
 
 def recorded():
@@ -176,7 +206,7 @@ def page(groups):
 if __name__ == "__main__":
     found = load()
     for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording),
-                       ("devices", devices), ("unknown", unknown)):
+                       ("devices", devices), ("unknown", unknown), ("unknown-new", unknown), ("installed", installed)):
         if found[test]:
             show(found[test])
     alert(found)

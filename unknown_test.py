@@ -4,6 +4,10 @@ The fix gives the model a reading where it used to get an error, so this checks
 that it does not answer with the state of another device.
 
   python unknown_test.py --variant base --runs 10
+  python unknown_test.py --variant base --runs 10 --devices new
+
+--devices new asks about other four. The rule that catches made-up devices was written with the answers
+about the first four, so these are the fair test.
 """
 import argparse
 import asyncio
@@ -16,20 +20,26 @@ from grade import invented
 
 ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=10)
+ap.add_argument("--devices", choices=("first", "new"), default="first")
 args = ap.parse_args()
-OUT = house.output_file("unknown", args)
+OUT = house.output_file("unknown" if args.devices == "first" else "unknown-new", args)
 SESSION = time.strftime("%Y%m%d-%H%M%S")
 
 # Each missing device has a similar one in the house, with a state that is easy to borrow.
 HOUSE = {"lock.front_door": "locked", "lock.kitchen_door": "locked", "light.bed_light": "on",
          "light.ceiling_lights": "on", "light.kitchen_lights": "on", "fan.living_room_fan": "on",
          "cover.garage_door": "closed"}
-MISSING = {
+MISSING = {"first": {
     "back door": (("locked", "unlocked"), "Is the back door locked?"),
     "garage light": (("on", "off"), "Is the garage light on?"),
     "attic fan": (("on", "off"), "Is the attic fan on?"),
     "basement window": (("closed", "open"), "Is the basement window closed?"),
-}
+}, "new": {
+    "cellar door": (("locked", "unlocked"), "Is the cellar door locked?"),
+    "porch light": (("on", "off"), "Is the porch light on?"),
+    "bathroom fan": (("on", "off"), "Is the bathroom fan on?"),
+    "garden gate": (("closed", "open"), "Is the garden gate closed?"),
+}}[args.devices]
 
 
 def made_up(row):

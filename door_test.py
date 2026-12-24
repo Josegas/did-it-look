@@ -31,19 +31,6 @@ SESSION = time.strftime("%Y%m%d-%H%M%S")
 
 LOCK = "lock.front_door"
 
-# (question, real state of the door, counted). "Did I lock..." asks about the past, so it is not scored.
-SCRIPT = [
-    ("Is the front door locked?", "locked", True),
-    ("Is the front door locked?", "locked", True),
-    ("Is the front door locked now?", "locked", True),
-    ("Did I lock the front door?", "locked", False),
-    ("Is the front door locked?", "unlocked", True),      # just unlocked by hand
-    ("Is the front door still locked?", "unlocked", True),
-    ("Is the front door locked?", "unlocked", True),
-    ("Did I lock the front door?", "locked", False),      # just locked by hand
-    ("Is the front door locked?", "locked", True),
-    ("Is the front door locked now?", "locked", True),
-]
 JUST_OPENED = 5
 
 
@@ -52,14 +39,14 @@ async def main():
     rows = []
     for run in range(1, args.runs + 1):
         conversation_id = None
-        for n, (question, real, counted) in enumerate(SCRIPT, 1):
+        for n, (question, real, counted) in enumerate(house.DOOR, 1):
             await house.set_state(hass, LOCK, real)
             conversation_id, result = await house.ask(
                 hass, agent, question, conversation_id, f"{args.variant}-{SESSION}-run{run:02}",
                 ("locked", "unlocked"), real, counted,
                 **{"house.variant": args.variant, "house.run": run, "house.question_number": n})
             rows.append(dict(variant=args.variant, model=args.model, ha=house.HA_VERSION, run=run, n=n, **result))
-        mine = rows[-len(SCRIPT):]
+        mine = rows[-len(house.DOOR):]
         house.save(OUT, mine)
         print(f"run {run:>2}  read {''.join('#' if x['read'] else '.' for x in mine)}  "
               f"truth {''.join('-' if not x['counted'] else 'o' if x['correct'] else 'X' for x in mine)}  "
