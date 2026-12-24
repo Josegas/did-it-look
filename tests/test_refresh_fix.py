@@ -1,5 +1,8 @@
 """Run: python -m unittest discover tests"""
+import contextlib
+import dataclasses
 import os
+import random
 import sys
 import types
 import unittest
@@ -44,6 +47,84 @@ class House:
 
     def old_answers(self):
         return [c.content for c in self.sent if c.role == "assistant" and c.content]
+
+
+@dataclasses.dataclass
+class Native:
+    thinking_signature: str | None = None
+    redacted_thinking: str | None = None
+
+
+class Claude:
+    """A house with three doors, and a model that signs its thinking together with everything before it.
+
+    Like the real one, it rejects the whole conversation if something before that thinking changed.
+    """
+
+    def __init__(self):
+        self.doors, self.kept, self.offline = dict.fromkeys(("front", "back", "kitchen"), "locked"), 0, False
+        self.log = types.SimpleNamespace(content=[SystemContent(content="rules")], llm_api=self)
+        self.answer = refresh_fix.wrap(Claude._model)
+
+    async def async_call_tool(self, tool_input):
+        door = tool_input.tool_args["name"]
+        return llm.ToolResult(data={"door": door, "state": self.doors[door]})
+
+    def _sign(self, content):
+        before, last, self.kept = [], None, 0
+        for c in content:
+            if signature := c.role == "assistant" and c.native.thinking_signature:
+                if signature != (tuple(before), last):
+                    raise AssertionError("400: the thinking is bound to a different conversation")
+                last, self.kept = signature, self.kept + 1
+            before.append((c.role, repr(c.result.data if c.role == "tool_result" else (c.content, getattr(c, "tool_calls", None)))))
+        return Native((tuple(before), last))
+
+    async def _model(self, log):
+        door = log.content[-1].content
+        reading = lambda: [c.result.data["state"] for c in log.content if c.role == "tool_result" and c.result.data["door"] == door]
+        if not reading():
+            call = llm.ToolInput("homeassistant__GetLiveContext", {"name": door})
+            log.content.append(AssistantContent(agent_id="a", thinking_content="Let me see.", tool_calls=[call],
+                                                native=self._sign(log.content)))
+            log.content.append(ToolResultContent(agent_id="a", tool_call_id=call.id, tool_name=call.tool_name,
+                                                 result=await self.async_call_tool(call)))
+            if self.offline:
+                raise ConnectionError
+        log.content.append(AssistantContent(agent_id="a", content=reading()[-1], thinking_content="I see.",
+                                            native=self._sign(log.content)))
+
+    async def ask(self, door):
+        self.log.content.append(UserContent(content=door))
+        await self.answer(self, self.log)
+        return self.log.content[-1].content
+
+
+class SignedThinking(unittest.IsolatedAsyncioTestCase):
+    async def test_claude_never_gets_a_conversation_that_it_would_reject(self):
+        for seed in range(300):
+            chance, house = random.Random(seed), Claude()
+            for turn in range(12):
+                for door in house.doors:
+                    if chance.random() < 0.2:  # someone moves it by hand
+                        house.doors[door] = "unlocked" if house.doors[door] == "locked" else "locked"
+                door, house.offline = chance.choice(list(house.doors)), chance.random() < 0.1
+                with self.subTest(seed=seed, turn=turn), contextlib.suppress(ConnectionError):  # it read, but did not answer
+                    self.assertEqual(await house.ask(door), house.doors[door])
+
+    async def test_if_nothing_changed_it_keeps_its_thinking(self):
+        house = Claude()
+        for door in ("front", "back", "front"):
+            await house.ask(door)
+        self.assertEqual(house.kept, 4)  # two for each door that it read
+
+    async def test_the_log_keeps_the_thinking(self):
+        house = Claude()
+        await house.ask("front")
+        await house.ask("back")
+        house.doors["front"] = "unlocked"
+        await house.ask("front")
+        self.assertTrue(all(c.native.thinking_signature for c in house.log.content if c.role == "assistant"))
 
 
 class Refresh(unittest.IsolatedAsyncioTestCase):

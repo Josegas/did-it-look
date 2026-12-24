@@ -11,6 +11,10 @@ the model.
 A reading can also fail because the model asks for the area "Front Door", which is
 a device. It may repeat that mistake until the end of the conversation, so when an
 area does not exist, the code looks for a device with that name.
+
+Claude signs its thinking together with everything that came before it, and its API
+rejects the whole request if that changed. So when an old reading changes, the
+thinking of the earlier turns is left out. It was about the old state anyway.
 """
 import dataclasses
 import functools
@@ -39,6 +43,11 @@ async def _read(log, call):
         return llm.ToolResult(data={"error": str(err)}, error=True)
 
 
+def _without_thinking(c):
+    signed = {name: None for name in ("thinking_signature", "redacted_thinking") if getattr(getattr(c, "native", None), name, None)}
+    return dataclasses.replace(c, thinking_content=None, native=dataclasses.replace(c.native, **signed)) if signed else c
+
+
 async def refresh(log):
     """Return the content with fresh readings, and those readings."""
     question = max(i for i, c in enumerate(log.content) if c.role == "user")
@@ -50,11 +59,15 @@ async def refresh(log):
     for i, c in enumerate(log.content[:question]):
         if c.role == "user":
             still_true = all(fresh.get(key) == result for key, result in based_on.get(c.created, {}).items())
-        elif i in past:
+        elif i in past and c.result != fresh[_key(past[i])]:
             c = dataclasses.replace(c, result=fresh[_key(past[i])])
         elif c.role == "assistant" and not c.tool_calls and not still_true:
             continue
         content.append(c)
+    # Once it changed, never send that thinking again: what came later was signed over the new version.
+    log.rewritten = getattr(log, "rewritten", False) or content != log.content[:question]
+    if log.rewritten:
+        content = [_without_thinking(c) for c in content]
     return content + log.content[question:], fresh
 
 

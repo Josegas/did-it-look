@@ -42,7 +42,7 @@ It is a custom integration, tested with Home Assistant 2026.12.3.
 |---|---|
 | Green | said something about the house, and the house was read to say it |
 | Red | said something about the house that was not read, or about a device that you do not have |
-| Off | had nothing to check, like a joke or "I cannot check that" |
+| Off | had nothing to check, like a joke or "I cannot check that", or there was no answer |
 
 It does not ask the model anything. It compares the words of the answer with the names that the tools returned
 ([`looked.py`](custom_components/did_it_look/looked.py)). There is also a sensor for your own automations,
@@ -59,9 +59,9 @@ did_it_look:
 
 **Which assistants?** Any that uses Home Assistant's chat log. In this version those are Ollama, OpenAI, Anthropic, Google,
 OpenRouter, LiteLLM, llama.cpp, OVHcloud and Home Assistant Cloud. I ran it with Ollama and a real model, and with
-OpenAI's integration and [a pretend model](tests/test_installed.py) that makes the reported mistake. I have not run the
-other seven. In Sentry you see the question, the readings and the model calls. With Home Assistant Cloud you would not see
-the model calls, because Sentry does not know that library.
+OpenAI's and Anthropic's integrations and [a pretend model](tests/test_installed.py) that makes the reported mistake. I
+have not run the other six. In Sentry you see the question, the readings and the model calls. With Home Assistant Cloud
+you would not see the model calls, because Sentry does not know that library.
 
 **Good to know**
 
@@ -69,6 +69,8 @@ the model calls, because Sentry does not know that library.
   names a device needs a reading.
 - It uses the names, aliases, areas and kinds that Home Assistant has, so "the TV" can be your "Samsung Q60". If you call a
   device something else, like "the main entrance", add that name as an alias.
+- Claude signs its thinking together with the conversation that came before it, and rejects a conversation that changed. So
+  when the fix changes an old reading, it leaves out Claude's earlier thinking. The tests check this with a pretend Claude.
 - It wraps two methods of Home Assistant while it runs, so a new version may need changes. To remove it, delete the lines
   and restart.
 - Do not use it together with Home Assistant's own Sentry integration, which needs another version of the library.
@@ -299,6 +301,7 @@ for your computer. Ask about the door, unlock it and ask again. With `--read-aga
 | File | What it does |
 |---|---|
 | `house.py` | starts Home Assistant with its demo devices, asks and checks |
+| `bedrock.py` | asks cloud models through Amazon Bedrock, with a spending limit |
 | `door_test.py` | ten questions about the front door |
 | `followup_test.py` | what each fix breaks |
 | `wording_test.py` | other devices and other words |

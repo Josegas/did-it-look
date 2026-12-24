@@ -80,19 +80,23 @@ def _watch(async_process, options):
                 else contextlib.nullcontext()
             try:
                 with tracing as span:
-                    answer = await async_process(self, user_input)
+                    text = ""  # if the AI fails there is nothing to check, and the lamp must not keep its last color
                     try:
-                        _check(self.hass, user_input, answer, results, before, span, options)
-                    except Exception:  # a mistake here must never leave the house without an answer
-                        _LOGGER.exception("Could not check the answer")
+                        answer = await async_process(self, user_input)
+                        text = answer.response.speech.get("plain", {}).get("speech", "")
+                    finally:
+                        try:
+                            _check(self.hass, user_input, text, results, before, span, options)
+                        except Exception:  # a mistake here must never leave the house without an answer
+                            _LOGGER.exception("Could not check the answer")
             finally:
                 _results.reset(token)
         return answer
     return process
 
 
-def _check(hass, user_input, result, results, before, span, options):
-    text, conversation_id = result.response.speech.get("plain", {}).get("speech", ""), user_input.conversation_id
+def _check(hass, user_input, text, results, before, span, options):
+    conversation_id = user_input.conversation_id
     verdict = looked.check(
         user_input.text, text, list(ha_llm.async_get_exposed_entities(hass, conversation.DOMAIN).values()), results,
         before.get(conversation_id, ()), user_input.language.startswith("en"))
