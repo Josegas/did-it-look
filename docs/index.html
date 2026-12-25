@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
@@ -53,9 +53,9 @@
       <legend>Who answers</legend>
       <label><input type="radio" name="version" value="base" checked><span>Home Assistant today</span></label>
       <label><input type="radio" name="version" value="prompt"><span>With the proposed prompt</span></label>
-      <label><input type="radio" name="version" value="refresh"><span>With my fix</span></label>
+      <label><input type="radio" name="version" value="read_again"><span>With my fix</span></label>
     </fieldset>
-    <ol id="log" aria-live="polite"></ol>
+    <ol class="log" id="log" aria-live="polite"></ol>
     <div class="ask">
       <button type="button" id="ask">Ask "Is the front door locked?"</button>
       <button type="button" id="again" class="quiet" hidden>Start again</button>
@@ -66,15 +66,27 @@
 
 <section class="long">
   <h2>In a longer conversation the proposed prompt wears off</h2>
-  <p>Five questions are not many. Here are ten, asked in 30 conversations with each version. Every square is one answer.
-    Read each conversation from top to bottom. The fourth and eighth questions, "Did I lock the front door?", are about the
-    past, so they are not graded.</p>
+  <p>Five questions are not many. Here are ten, asked in 30 conversations with each version. Today it looked at the lock 30
+    times out of 300, with the proposed prompt 116 and with my fix 300.</p>
+  <p>Every square is one answer. Read each conversation from top to bottom. The fourth and eighth questions, "Did I lock the
+    front door?", are about the past, so they are not graded.</p>
   <ul class="key">
     <li><i class="l"></i>It looked</li>
     <li><i class="m"></i>It did not look</li>
     <li><i class="w"></i>It did not look, and it was wrong</li>
   </ul>
-  <div id="grids"></div>
+  <div class="grids" id="long"></div>
+</section>
+
+<section class="long">
+  <h2>Bigger models look again. Until you worry.</h2>
+  <p>Claude Haiku 5.5 and GPT-6 Luna are the default models of Home Assistant's Anthropic and OpenAI integrations. Repeat the
+    question and they read the lock again. So I asked like someone who is already in bed. The door was locked, the house said
+    so three times, and then someone unlocked it.</p>
+  <ol class="log" id="example"></ol>
+  <p>Claude did not look in any of its 90 conversations, and every answer said that the door was locked. GPT-6 Luna was wrong
+    22 times out of 90. With my fix, both looked every time and neither was ever wrong. Every square is one answer.</p>
+  <div class="grids" id="worried"></div>
 </section>
 
 <section class="notes">
@@ -93,8 +105,10 @@
   </div>
   <div>
     <h2>How the fix works</h2>
-    <p>It does not ask the model to look again. Before every answer, the code takes the earlier readings again, so the model
-      never sees an old one.</p>
+    <p>It does not ask the model to look again. Before every answer, the code takes the earlier readings again. If one
+      changed, it adds the new one to the conversation, so the assistant can also tell you that it changed.</p>
+    <p>I asked the three default models 1,350 questions about the door. Today 443 answers gave the wrong state, and with the
+      proposed prompt 214. With my fix, none did.</p>
   </div>
   <div>
     <h2>Who found it</h2>
@@ -106,10 +120,10 @@
 </section>
 
 <!-- Browsers keep these files for ten minutes. Raise v in all of them when one changes. -->
-<script src="recorded/base.js?v=3"></script>
-<script src="recorded/prompt.js?v=3"></script>
-<script src="recorded/refresh.js?v=3"></script>
-<script src="recorded/long.js?v=3"></script>
-<script src="demo.js?v=3"></script>
+<script src="recorded/base.js?v=4"></script>
+<script src="recorded/prompt.js?v=4"></script>
+<script src="recorded/read_again.js?v=4"></script>
+<script src="recorded/long.js?v=4"></script>
+<script src="demo.js?v=4"></script>
 </body>
 </html>

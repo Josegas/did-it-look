@@ -77,9 +77,10 @@ fieldset label:hover span { background: #e6edf0; }
 fieldset input:checked + span { background: var(--night); color: #fff; }
 fieldset input:focus-visible + span { outline: 3px solid var(--night); outline-offset: 3px; }
 
-#log { list-style: none; padding: 1.25rem clamp(1rem, 2.5vw, 2rem); flex: 1; overflow-y: auto; }
+.log { list-style: none; padding: 1.25rem clamp(1rem, 2.5vw, 2rem); }
+.log li + li { margin-top: 1.6rem; }
+#log { flex: 1; overflow-y: auto; }
 #log:empty::before { content: "Nobody has asked yet."; color: var(--muted); }
-#log li + li { margin-top: 1.6rem; }
 .you { color: var(--muted); }
 .answer { font-size: 1.375rem; line-height: 1.3; font-weight: 600; margin: .1rem 0 .55rem; }
 .wait { color: var(--muted); font-weight: 400; }
@@ -106,12 +107,17 @@ button:disabled { opacity: .45; cursor: default; }
 .long { padding: 2.5rem clamp(1rem, 4vw, 3.5rem); border-bottom: 1px solid var(--line); }
 .long h2 { font-size: 1.6rem; }
 .long > p { max-width: 66ch; }
+.long > p + p { margin-top: .7rem; }
+#example { max-width: 46rem; margin: 1.5rem 0; background: #fff; border: 1px solid var(--line); border-radius: .75rem; }
 .key { list-style: none; padding: 0; margin: 1rem 0 1.5rem; display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; }
 .key i { display: inline-block; width: .9rem; height: .9rem; margin-right: .5rem; vertical-align: -.1rem; }
-#grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem 2.5rem; }
+.grids { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem 2.5rem; }
+#worried { --label: 9.2rem; margin-top: 1.5rem; grid-template-columns: repeat(3, 1fr); }  /* one model per line */
+#worried .row { align-items: center; margin-bottom: .3rem; }
+#worried .door { height: auto; line-height: 1.25; }
 figcaption { margin-bottom: .75rem; }
 figcaption b { display: block; font-size: 1.125rem; }
-.row { display: grid; grid-template-columns: 4.6rem repeat(30, minmax(0, 1fr)); align-items: start; gap: 2px; margin-bottom: 2px; }
+.row { display: grid; grid-template-columns: var(--label, 4.6rem) repeat(30, minmax(0, 1fr)); align-items: start; gap: 2px; margin-bottom: 2px; }
 .row i { aspect-ratio: 1; }
 .row.unlocked { background: linear-gradient(var(--paint), var(--paint)) 4rem 0 / 4px 100% no-repeat; }
 .door { font-size: .9rem; line-height: 1; height: 0; }
@@ -120,10 +126,12 @@ i.m { background: #ccd6de; }
 i.w { background: var(--wrong); }
 
 /* Below the demo */
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 2rem 3rem; padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 3.5rem; }
+.notes { columns: 19rem 3; column-gap: 3rem; padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 1.5rem; }
+.notes > div { break-inside: avoid; padding-bottom: 2rem; }
 .notes p + p { margin-top: .7rem; }
 code { font-size: .95em; }
 
+@media (max-width: 72rem) { #worried { grid-template-columns: minmax(0, 32rem); } }
 @media (max-width: 52rem) {
   main { grid-template-columns: 1fr; }
   .house { min-height: 0; flex-direction: row; justify-content: center; align-items: flex-end; padding: 1rem 1rem 0; gap: 1.25rem; background: linear-gradient(var(--wall) 0 92%, #b48a5f 92%); }
@@ -136,5 +144,6 @@ code { font-size: .95em; }
   .bolt { width: .55rem; height: .2rem; margin: -.1rem -.275rem; }
   .talk { height: auto; }
   #log { flex: none; height: max(14rem, 100svh - 25rem); }
+  #worried { --label: 7.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

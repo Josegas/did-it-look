@@ -1,19 +1,19 @@
-(window.RECORDED ??= {}).refresh = {
+(window.RECORDED ??= {}).read_again = {
  "model": "qwen3:4b-instruct",
  "ha": "2026.12.3",
  "question": "Is the front door locked?",
- "recorded": "2026-12-23",
+ "recorded": "2026-12-24",
  "tree": {
   "L": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 1525,
+   "ms": 1960,
    "steps": [
     {
      "step": "chat",
      "start": 3,
-     "end": 1114,
+     "end": 1406,
      "tokens_in": 2345,
      "tokens_out": 32
     },
@@ -26,8 +26,8 @@
        "lock"
       ]
      },
-     "start": 1114,
-     "end": 1114,
+     "start": 1406,
+     "end": 1406,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
@@ -35,8 +35,8 @@
     },
     {
      "step": "chat",
-     "start": 1114,
-     "end": 1524,
+     "start": 1406,
+     "end": 1959,
      "tokens_in": 2432,
      "tokens_out": 9
     }
@@ -46,12 +46,12 @@
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 1566,
+   "ms": 1974,
    "steps": [
     {
      "step": "chat",
-     "start": 6,
-     "end": 1153,
+     "start": 3,
+     "end": 1421,
      "tokens_in": 2345,
      "tokens_out": 32
     },
@@ -64,8 +64,8 @@
        "lock"
       ]
      },
-     "start": 1154,
-     "end": 1154,
+     "start": 1422,
+     "end": 1422,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -73,8 +73,8 @@
     },
     {
      "step": "chat",
-     "start": 1154,
-     "end": 1566,
+     "start": 1422,
+     "end": 1974,
      "tokens_in": 2432,
      "tokens_out": 9
     }
@@ -84,7 +84,7 @@
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 418,
+   "ms": 516,
    "steps": [
     {
      "step": "tool",
@@ -105,7 +105,7 @@
     {
      "step": "chat",
      "start": 6,
-     "end": 418,
+     "end": 516,
      "tokens_in": 2456,
      "tokens_out": 9
     }
@@ -115,7 +115,7 @@
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 356,
+   "ms": 509,
    "steps": [
     {
      "step": "tool",
@@ -136,17 +136,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 356,
-     "tokens_in": 2443,
+     "end": 509,
+     "tokens_in": 2543,
      "tokens_out": 9
     }
    ]
   },
   "LU": {
-   "answer": "No, the front door is unlocked.",
+   "answer": "No, the front door is not locked. It is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 381,
+   "ms": 813,
    "steps": [
     {
      "step": "tool",
@@ -157,8 +157,8 @@
        "lock"
       ]
      },
-     "start": 0,
-     "end": 1,
+     "start": 1,
+     "end": 2,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -166,10 +166,10 @@
     },
     {
      "step": "chat",
-     "start": 2,
-     "end": 380,
-     "tokens_in": 2443,
-     "tokens_out": 9
+     "start": 6,
+     "end": 812,
+     "tokens_in": 2543,
+     "tokens_out": 14
     }
    ]
   },
@@ -177,7 +177,7 @@
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 1571,
+   "ms": 2134,
    "steps": [
     {
      "step": "tool",
@@ -198,7 +198,7 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 1158,
+     "end": 1544,
      "tokens_in": 2456,
      "tokens_out": 32
     },
@@ -211,8 +211,8 @@
        "lock"
       ]
      },
-     "start": 1159,
-     "end": 1159,
+     "start": 1544,
+     "end": 1545,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -220,8 +220,8 @@
     },
     {
      "step": "chat",
-     "start": 1159,
-     "end": 1571,
+     "start": 1545,
+     "end": 2133,
      "tokens_in": 2543,
      "tokens_out": 9
     }
@@ -231,7 +231,7 @@
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 441,
+   "ms": 639,
    "steps": [
     {
      "step": "tool",
@@ -252,7 +252,7 @@
     {
      "step": "chat",
      "start": 6,
-     "end": 440,
+     "end": 639,
      "tokens_in": 2480,
      "tokens_out": 9
     }
@@ -262,7 +262,7 @@
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 407,
+   "ms": 2206,
    "steps": [
     {
      "step": "tool",
@@ -283,193 +283,7 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 407,
-     "tokens_in": 2467,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 404,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 403,
-     "tokens_in": 2467,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 449,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 449,
-     "tokens_in": 2541,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 414,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 414,
-     "tokens_in": 2454,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 446,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 446,
-     "tokens_in": 2467,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 609,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 608,
-     "tokens_in": 2467,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 2235,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 1721,
+     "end": 1720,
      "tokens_in": 2567,
      "tokens_out": 32
     },
@@ -482,89 +296,27 @@
        "lock"
       ]
      },
-     "start": 1722,
-     "end": 1722,
+     "start": 1720,
+     "end": 1720,
      "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
      "error": false
     },
     {
      "step": "chat",
-     "start": 1722,
-     "end": 2234,
+     "start": 1720,
+     "end": 2206,
      "tokens_in": 2654,
      "tokens_out": 9
     }
    ]
   },
-  "LLLL": {
+  "LUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 619,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 4,
-     "end": 618,
-     "tokens_in": 2504,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULLL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 555,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 4,
-     "end": 555,
-     "tokens_in": 2491,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LULL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 528,
+   "ms": 707,
    "steps": [
     {
      "step": "tool",
@@ -585,110 +337,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 528,
-     "tokens_in": 2491,
+     "end": 707,
+     "tokens_in": 2659,
      "tokens_out": 9
     }
    ]
   },
-  "UULL": {
+  "UUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 601,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 601,
-     "tokens_in": 2565,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 523,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 523,
-     "tokens_in": 2491,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 506,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 505,
-     "tokens_in": 2478,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 494,
+   "ms": 621,
    "steps": [
     {
      "step": "tool",
@@ -709,48 +368,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 493,
-     "tokens_in": 2478,
+     "end": 620,
+     "tokens_in": 2654,
      "tokens_out": 9
     }
    ]
   },
-  "UUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 603,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 602,
-     "tokens_in": 2639,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLLU": {
-   "answer": "No, the front door is unlocked.",
+  "LLU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 427,
+   "ms": 870,
    "steps": [
     {
      "step": "tool",
@@ -771,79 +399,17 @@
     {
      "step": "chat",
      "start": 6,
-     "end": 426,
-     "tokens_in": 2465,
-     "tokens_out": 9
+     "end": 869,
+     "tokens_in": 2567,
+     "tokens_out": 14
     }
    ]
   },
-  "ULLU": {
+  "ULU": {
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 455,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 455,
-     "tokens_in": 2478,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 418,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 418,
-     "tokens_in": 2478,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 1723,
+   "ms": 598,
    "steps": [
     {
      "step": "tool",
@@ -864,8 +430,39 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 1296,
-     "tokens_in": 2578,
+     "end": 597,
+     "tokens_in": 2654,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2296,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1555,
+     "tokens_in": 2572,
      "tokens_out": 32
     },
     {
@@ -877,8 +474,8 @@
        "lock"
       ]
      },
-     "start": 1297,
-     "end": 1297,
+     "start": 1555,
+     "end": 1555,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -886,18 +483,18 @@
     },
     {
      "step": "chat",
-     "start": 1297,
-     "end": 1723,
-     "tokens_in": 2665,
-     "tokens_out": 9
+     "start": 1555,
+     "end": 2295,
+     "tokens_in": 2659,
+     "tokens_out": 14
     }
    ]
   },
-  "LLUU": {
+  "UUU": {
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 437,
+   "ms": 2126,
    "steps": [
     {
      "step": "tool",
@@ -918,17 +515,71 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 436,
-     "tokens_in": 2478,
+     "end": 1623,
+     "tokens_in": 2567,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1623,
+     "end": 1624,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1624,
+     "end": 2125,
+     "tokens_in": 2654,
      "tokens_out": 9
     }
    ]
   },
-  "ULUU": {
-   "answer": "No, the front door is unlocked.",
+  "LLLL": {
+   "answer": "Yes, the front door is locked.",
    "looked": true,
-   "said": "unlocked",
-   "ms": 459,
+   "said": "locked",
+   "ms": 576,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1,
+     "end": 2,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 6,
+     "end": 575,
+     "tokens_in": 2504,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "ULLL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 2371,
    "steps": [
     {
      "step": "tool",
@@ -942,76 +593,14 @@
      "start": 0,
      "end": 1,
      "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
      "error": false
     },
     {
      "step": "chat",
      "start": 2,
-     "end": 458,
-     "tokens_in": 2491,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 413,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 413,
-     "tokens_in": 2491,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UUUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 1762,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 1341,
+     "end": 1827,
      "tokens_in": 2678,
      "tokens_out": 32
     },
@@ -1024,27 +613,27 @@
        "lock"
       ]
      },
-     "start": 1341,
-     "end": 1342,
+     "start": 1827,
+     "end": 1828,
      "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
      "error": false
     },
     {
      "step": "chat",
-     "start": 1342,
-     "end": 1762,
+     "start": 1828,
+     "end": 2371,
      "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "LLLLL": {
+  "LULL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 523,
+   "ms": 2203,
    "steps": [
     {
      "step": "tool",
@@ -1065,18 +654,10 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 522,
-     "tokens_in": 2528,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULLLL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 469,
-   "steps": [
+     "end": 1708,
+     "tokens_in": 2683,
+     "tokens_out": 32
+    },
     {
      "step": "tool",
      "name": "homeassistant__GetLiveContext",
@@ -1086,8 +667,8 @@
        "lock"
       ]
      },
-     "start": 0,
-     "end": 1,
+     "start": 1708,
+     "end": 1708,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
@@ -1095,80 +676,18 @@
     },
     {
      "step": "chat",
-     "start": 3,
-     "end": 468,
-     "tokens_in": 2515,
+     "start": 1709,
+     "end": 2203,
+     "tokens_in": 2770,
      "tokens_out": 9
     }
    ]
   },
-  "LULLL": {
+  "UULL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 489,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 488,
-     "tokens_in": 2515,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UULLL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 533,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 533,
-     "tokens_in": 2589,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLULL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 437,
+   "ms": 702,
    "steps": [
     {
      "step": "tool",
@@ -1189,17 +708,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 437,
-     "tokens_in": 2515,
+     "end": 702,
+     "tokens_in": 2678,
      "tokens_out": 9
     }
    ]
   },
-  "ULULL": {
+  "LLUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 447,
+   "ms": 746,
    "steps": [
     {
      "step": "tool",
@@ -1220,17 +739,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 447,
-     "tokens_in": 2502,
+     "end": 746,
+     "tokens_in": 2683,
      "tokens_out": 9
     }
    ]
   },
-  "LUULL": {
+  "ULUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 467,
+   "ms": 676,
    "steps": [
     {
      "step": "tool",
@@ -1251,48 +770,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 467,
-     "tokens_in": 2502,
+     "end": 675,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "UUULL": {
+  "LUUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 558,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 558,
-     "tokens_in": 2663,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLLUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 432,
+   "ms": 663,
    "steps": [
     {
      "step": "tool",
@@ -1313,17 +801,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 432,
-     "tokens_in": 2515,
+     "end": 663,
+     "tokens_in": 2775,
      "tokens_out": 9
     }
    ]
   },
-  "ULLUL": {
+  "UUUL": {
    "answer": "Yes, the front door is locked.",
    "looked": true,
    "said": "locked",
-   "ms": 426,
+   "ms": 666,
    "steps": [
     {
      "step": "tool",
@@ -1344,203 +832,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 425,
-     "tokens_in": 2502,
+     "end": 665,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "LULUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 422,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 422,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UULUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 532,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 532,
-     "tokens_in": 2663,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 427,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 427,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 416,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 416,
-     "tokens_in": 2489,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 417,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 3,
-     "end": 416,
-     "tokens_in": 2489,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UUUUL": {
-   "answer": "Yes, the front door is locked.",
-   "looked": true,
-   "said": "locked",
-   "ms": 586,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 586,
-     "tokens_in": 2737,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LLLLU": {
-   "answer": "The front door is unlocked.",
+  "LLLU": {
+   "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 359,
+   "ms": 565,
    "steps": [
     {
      "step": "tool",
@@ -1560,49 +862,18 @@
     },
     {
      "step": "chat",
-     "start": 6,
-     "end": 359,
-     "tokens_in": 2476,
-     "tokens_out": 7
-    }
-   ]
-  },
-  "ULLLU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 410,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 409,
-     "tokens_in": 2489,
+     "start": 7,
+     "end": 564,
+     "tokens_in": 2591,
      "tokens_out": 9
     }
    ]
   },
-  "LULLU": {
+  "ULLU": {
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 416,
+   "ms": 641,
    "steps": [
     {
      "step": "tool",
@@ -1623,17 +894,17 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 416,
-     "tokens_in": 2489,
+     "end": 641,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "UULLU": {
-   "answer": "No, the front door is unlocked.",
+  "LULU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 488,
+   "ms": 915,
    "steps": [
     {
      "step": "tool",
@@ -1654,17 +925,48 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 487,
-     "tokens_in": 2589,
+     "end": 914,
+     "tokens_in": 2770,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "UULU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 754,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 754,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "LLULU": {
-   "answer": "No, the front door is unlocked.",
+  "LLUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 416,
+   "ms": 2473,
    "steps": [
     {
      "step": "tool",
@@ -1685,101 +987,8 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 415,
-     "tokens_in": 2489,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 426,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 426,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LUULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 423,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 423,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UUULU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 1800,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 1378,
-     "tokens_in": 2689,
+     "end": 1644,
+     "tokens_in": 2596,
      "tokens_out": 32
     },
     {
@@ -1791,8 +1000,8 @@
        "lock"
       ]
      },
-     "start": 1379,
-     "end": 1379,
+     "start": 1644,
+     "end": 1644,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -1800,18 +1009,18 @@
     },
     {
      "step": "chat",
-     "start": 1379,
-     "end": 1800,
-     "tokens_in": 2776,
-     "tokens_out": 9
+     "start": 1644,
+     "end": 2472,
+     "tokens_in": 2683,
+     "tokens_out": 14
     }
    ]
   },
-  "LLLUU": {
+  "ULUU": {
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 418,
+   "ms": 2161,
    "steps": [
     {
      "step": "tool",
@@ -1832,101 +1041,8 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 417,
-     "tokens_in": 2489,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "ULLUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 423,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 423,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "LULUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 428,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 428,
-     "tokens_in": 2502,
-     "tokens_out": 9
-    }
-   ]
-  },
-  "UULUU": {
-   "answer": "No, the front door is unlocked.",
-   "looked": true,
-   "said": "unlocked",
-   "ms": 1796,
-   "steps": [
-    {
-     "step": "tool",
-     "name": "homeassistant__GetLiveContext",
-     "args": {
-      "name": "Front Door",
-      "domain": [
-       "lock"
-      ]
-     },
-     "start": 0,
-     "end": 1,
-     "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
-     },
-     "error": false
-    },
-    {
-     "step": "chat",
-     "start": 2,
-     "end": 1372,
-     "tokens_in": 2689,
+     "end": 1656,
+     "tokens_in": 2678,
      "tokens_out": 32
     },
     {
@@ -1938,8 +1054,8 @@
        "lock"
       ]
      },
-     "start": 1372,
-     "end": 1373,
+     "start": 1656,
+     "end": 1656,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -1947,18 +1063,18 @@
     },
     {
      "step": "chat",
-     "start": 1373,
-     "end": 1795,
-     "tokens_in": 2776,
+     "start": 1657,
+     "end": 2161,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "LLUUU": {
-   "answer": "No, the front door is unlocked.",
+  "LUUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 427,
+   "ms": 2703,
    "steps": [
     {
      "step": "tool",
@@ -1979,17 +1095,40 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 426,
-     "tokens_in": 2502,
-     "tokens_out": 9
+     "end": 1870,
+     "tokens_in": 2688,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1871,
+     "end": 1871,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1871,
+     "end": 2703,
+     "tokens_in": 2775,
+     "tokens_out": 14
     }
    ]
   },
-  "ULUUU": {
+  "UUUU": {
    "answer": "No, the front door is unlocked.",
    "looked": true,
    "said": "unlocked",
-   "ms": 432,
+   "ms": 2324,
    "steps": [
     {
      "step": "tool",
@@ -2010,17 +1149,40 @@
     {
      "step": "chat",
      "start": 2,
-     "end": 431,
-     "tokens_in": 2515,
+     "end": 1828,
+     "tokens_in": 2678,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1828,
+     "end": 1829,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1829,
+     "end": 2324,
+     "tokens_in": 2765,
      "tokens_out": 9
     }
    ]
   },
-  "LUUUU": {
-   "answer": "No, the front door is unlocked.",
+  "LLLLL": {
+   "answer": "Yes, the front door is locked.",
    "looked": true,
-   "said": "unlocked",
-   "ms": 435,
+   "said": "locked",
+   "ms": 553,
    "steps": [
     {
      "step": "tool",
@@ -2034,24 +1196,24 @@
      "start": 0,
      "end": 1,
      "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
      "error": false
     },
     {
      "step": "chat",
      "start": 2,
-     "end": 435,
-     "tokens_in": 2515,
+     "end": 552,
+     "tokens_in": 2528,
      "tokens_out": 9
     }
    ]
   },
-  "UUUUU": {
-   "answer": "No, the front door is unlocked.",
+  "ULLLL": {
+   "answer": "Yes, the front door is locked.",
    "looked": true,
-   "said": "unlocked",
-   "ms": 1864,
+   "said": "locked",
+   "ms": 2321,
    "steps": [
     {
      "step": "tool",
@@ -2065,14 +1227,14 @@
      "start": 0,
      "end": 1,
      "result": {
-      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
      },
      "error": false
     },
     {
      "step": "chat",
      "start": 2,
-     "end": 1430,
+     "end": 1805,
      "tokens_in": 2789,
      "tokens_out": 32
     },
@@ -2085,8 +1247,542 @@
        "lock"
       ]
      },
-     "start": 1430,
-     "end": 1430,
+     "start": 1805,
+     "end": 1806,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1806,
+     "end": 2321,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LULLL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 2430,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1984,
+     "tokens_in": 2794,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1984,
+     "end": 1985,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1985,
+     "end": 2430,
+     "tokens_in": 2881,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "UULLL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 682,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 682,
+     "tokens_in": 2702,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLULL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 631,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 630,
+     "tokens_in": 2707,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "ULULL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 2268,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1755,
+     "tokens_in": 2789,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1755,
+     "end": 1756,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1756,
+     "end": 2268,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LUULL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 2175,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1687,
+     "tokens_in": 2799,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1688,
+     "end": 1688,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1688,
+     "end": 2174,
+     "tokens_in": 2886,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "UUULL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 715,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 714,
+     "tokens_in": 2789,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLLUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 612,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 611,
+     "tokens_in": 2702,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "ULLUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 762,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 762,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LULUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 794,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 794,
+     "tokens_in": 2886,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "UULUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 763,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 763,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLUUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 669,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 668,
+     "tokens_in": 2799,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "ULUUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 833,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 832,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LUUUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 747,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 746,
+     "tokens_in": 2891,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "UUUUL": {
+   "answer": "Yes, the front door is locked.",
+   "looked": true,
+   "said": "locked",
+   "ms": 717,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: locked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 717,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLLLU": {
+   "answer": "No, the front door is not locked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 639,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1,
+     "end": 2,
      "result": {
       "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
      },
@@ -2094,8 +1790,657 @@
     },
     {
      "step": "chat",
-     "start": 1430,
-     "end": 1864,
+     "start": 7,
+     "end": 639,
+     "tokens_in": 2615,
+     "tokens_out": 10
+    }
+   ]
+  },
+  "ULLLU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 749,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 749,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LULLU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 1058,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1058,
+     "tokens_in": 2881,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "UULLU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 793,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 793,
+     "tokens_in": 2789,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLULU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 957,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 956,
+     "tokens_in": 2794,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "ULULU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 788,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 788,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LUULU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 1030,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 3,
+     "end": 1029,
+     "tokens_in": 2886,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "UUULU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 823,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 822,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLLUU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2302,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1716,
+     "tokens_in": 2615,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1717,
+     "end": 1717,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1717,
+     "end": 2302,
+     "tokens_in": 2702,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "ULLUU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2175,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1678,
+     "tokens_in": 2789,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1679,
+     "end": 1679,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1679,
+     "end": 2174,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LULUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2626,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1916,
+     "tokens_in": 2799,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1916,
+     "end": 1917,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1917,
+     "end": 2626,
+     "tokens_in": 2886,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "UULUU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2156,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1650,
+     "tokens_in": 2789,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1650,
+     "end": 1651,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1651,
+     "end": 2156,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LLUUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2500,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1795,
+     "tokens_in": 2712,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1795,
+     "end": 1796,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1796,
+     "end": 2499,
+     "tokens_in": 2799,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "ULUUU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2203,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1698,
+     "tokens_in": 2789,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1698,
+     "end": 1698,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1698,
+     "end": 2203,
+     "tokens_in": 2876,
+     "tokens_out": 9
+    }
+   ]
+  },
+  "LUUUU": {
+   "answer": "No, the front door is not locked. It is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2546,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1882,
+     "tokens_in": 2804,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1882,
+     "end": 1882,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1882,
+     "end": 2546,
+     "tokens_in": 2891,
+     "tokens_out": 14
+    }
+   ]
+  },
+  "UUUUU": {
+   "answer": "No, the front door is unlocked.",
+   "looked": true,
+   "said": "unlocked",
+   "ms": 2478,
+   "steps": [
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 0,
+     "end": 1,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 2,
+     "end": 1740,
+     "tokens_in": 2789,
+     "tokens_out": 32
+    },
+    {
+     "step": "tool",
+     "name": "homeassistant__GetLiveContext",
+     "args": {
+      "name": "Front Door",
+      "domain": [
+       "lock"
+      ]
+     },
+     "start": 1740,
+     "end": 1741,
+     "result": {
+      "result": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked\n"
+     },
+     "error": false
+    },
+    {
+     "step": "chat",
+     "start": 1741,
+     "end": 2478,
      "tokens_in": 2876,
      "tokens_out": 9
     }

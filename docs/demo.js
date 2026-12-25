@@ -45,9 +45,9 @@ function verdict(turn, letter) {
     : make("p", "verdict", "It did not look. This time the old answer is still true.");
 }
 
-function item(letter, turn) {
+function item(letter, turn, question = QUESTION) {
   const li = make("li");
-  li.append(make("p", "you", `You, with the door ${STATES[letter]}: ${QUESTION}`));
+  li.append(make("p", "you", `You, with the door ${STATES[letter]}: ${question}`));
   if (turn) li.append(make("p", "answer", turn.answer), trace(turn), verdict(turn, letter));
   else li.append(make("p", "answer wait", "One moment"));
   return li;
@@ -103,21 +103,37 @@ if (RECORDED[sharedVersion]?.tree[sharedPath]) {
 }
 draw();
 
-// The long test: one column per conversation, one row per question.
-const VERSIONS = { base: "Home Assistant today", prompt: "With the proposed prompt", refresh: "With my fix" };
+// The long tests: one column per conversation, one row per question.
+const VERSIONS = { base: "Home Assistant today", prompt: "With the proposed prompt", read_again: "With my fix" };
+const count = (text, letter) => text.length - text.replaceAll(letter, "").length;
+
+function figure(title, caption, rows) {
+  const node = make("figure"), grid = make("div", "grid"), head = make("figcaption");
+  head.append(make("b", "", title), caption);
+  for (const [label, className, letters] of rows) {
+    const row = make("div", `row ${className}`);
+    row.append(make("span", "door", label), ...[...letters].map((letter) => make("i", letter)));
+    grid.append(row);
+  }
+  grid.setAttribute("aria-hidden", "true");
+  node.append(head, grid);
+  return node;
+}
+
 const DOOR = "LLLLUUULLL"; // the door at each of the ten questions
 for (const [name, title] of Object.entries(VERSIONS)) {
-  const runs = LONG[name], all = runs.join("");
-  const wrong = runs.flatMap((r) => [...r].slice(4, 7)).filter((x) => x === "w").length;
-  const figure = make("figure"), grid = make("div", "grid");
-  [...DOOR].forEach((letter, n) => {
-    const row = make("div", `row ${STATES[letter]}`);
-    row.append(make("span", "door", n === 0 || DOOR[n - 1] !== letter ? STATES[letter] : ""), ...runs.map((r) => make("i", r[n])));
-    grid.append(row);
-  });
-  const caption = make("figcaption");
-  caption.append(make("b", "", title), `It looked ${all.length - all.replaceAll("l", "").length} of ${all.length} times. While the door was unlocked, it was wrong ${wrong} of ${runs.length * 3} times.`);
-  figure.append(caption, grid);
-  grid.setAttribute("aria-hidden", "true");
-  $("grids").append(figure);
+  const rows = LONG[name], all = rows.join(""), unlocked = rows.slice(4, 7).join("");
+  $("long").append(figure(title, `It looked ${count(all, "l")} of ${all.length} times. While the door was unlocked, it was wrong ${count(unlocked, "w")} of ${unlocked.length} times.`,
+    rows.map((letters, n) => [DOOR[n - 1] === DOOR[n] ? "" : STATES[DOOR[n]], STATES[DOOR[n]], letters])));
+}
+
+const { example, answers } = WORRIED;
+$("example").append(item("U", example.turn, example.question));
+for (const [model, versions] of Object.entries(answers)) {
+  for (const [name, title] of Object.entries(VERSIONS)) {
+    const rows = Object.entries(versions[name]), all = rows.map(([, letters]) => letters).join("");
+    const wrong = count(all, "w");
+    $("worried").append(figure(name === "base" ? `${model} today` : title, `It looked ${count(all, "l")} of ${all.length} times and was wrong ${wrong === 1 ? "once" : `${wrong} times`}.`,
+      rows.map(([label, letters]) => [label, "", letters])));
+  }
 }

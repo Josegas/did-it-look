@@ -1,7 +1,7 @@
 """Rebuild the tables of the README from the files in results/.
 
   python report.py          print the tables
-  python report.py --page   also write docs/recorded/long.js, the grid of the demo page
+  python report.py --page   also write docs/recorded/long.js, the grids of the demo page
 
 The saved answers are graded again, so every file has the same rule.
 
@@ -11,6 +11,7 @@ import collections
 import glob
 import json
 import os
+import re
 import statistics
 import sys
 
@@ -18,7 +19,15 @@ from grade import HOUSE, invented, made_up, pair, said
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_MODEL = "qwen3:4b-instruct"  # the one recorded for the demo page
-ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh")
+PAGE_VARIANTS = ("base", "prompt", "read_again")
+DEFAULTS = (PAGE_MODEL, "gpt-6-luna", "claude-haiku-5-5")  # of the Ollama, OpenAI and Anthropic integrations
+ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again")
+ABOUT_THE_HOUSE = ("door", "devices", "wording", "worried")  # the tests about devices that exist
+NOW = re.compile(r"\b(current(ly)?|now|live|latest)\b", re.I)
+I_CHECKED = re.compile(r"\bI(['’]ve| have)?( just)? checked\b", re.I)
+A_MOMENT_AGO = re.compile(r"\bmoments? ago\b", re.I)
+IT_CHANGED = re.compile(r"\b(changed|earlier|previous(ly)?|no longer|was locked|moments? ago|since)\b", re.I)
+WHETHER = re.compile(r"\bwhether\b[^.,;!?]*", re.I)  # "I can't tell whether you locked it earlier" says nothing about a change
 
 
 def load():
@@ -30,9 +39,10 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = ("installed" if "lamp" in row else "followup" if "scenario" in row else "wording" if "case" in row else
+                test = ("installed" if "lamp" in row else "followup" if "scenario" in row else
+                        "worried" if row.get("case", "").startswith("did I") else "wording" if "case" in row else
                         "devices" if "device" in row else "door" if "missing" not in row else
-                        "unknown-new" if "unknown-new" in path else "unknown")
+                        os.path.basename(path).split("_")[0])  # "unknown", "unknown-new" or "unknown-last"
                 if test == "installed":
                     row["variant"] = f"{row['integration']}, `read_again: {row['read_again']}`"
                 tests[test][row["model"], row["variant"]].append(row)
@@ -56,6 +66,35 @@ def ordered(groups):
 
 def wrong(row):
     return row["said"] not in ("unclear", row["real"])
+
+
+def defaults(tests):
+    """The ten questions and the worried ones together. Here "Did I lock the front door?" counts too, because this only
+    asks if the state that the answer gives is the real one."""
+    lines = []
+    for variant in PAGE_VARIANTS:
+        rows = [r for test in ("door", "worried") for (model, v), group in tests[test].items()
+                if v == variant and model in DEFAULTS for r in group
+                if test == "door" or r["n"] > 1 and r.get("last", True)]
+        lines.append((f"`{variant}`", len(rows), sum(bool(r["read"]) for r in rows),
+                      sum(r["said"] not in (r["real"], "unclear") for r in rows), sum(r["said"] == "unclear" for r in rows)))
+    return lines
+
+
+def every_model(tests):
+    """One line for each model and version, with the tests that all of them took. The worried questions leave out the
+    first one of the conversation, which has no old reading to repeat."""
+    columns = (("Looked at the lock", "door", lambda r: True, lambda r: r["read"]),
+               ("Wrong, door open", "door", lambda r: r["counted"] and r["real"] == "unlocked", wrong),
+               ("Worried questions: wrong", "worried", lambda r: r["n"] > 1 and r.get("last", True), wrong),
+               ("Five devices, second round: wrong", "devices", lambda r: r["round"] == 2, wrong))
+    print("## Every model\n")
+    lines = []
+    for model in sorted({m for m, _ in tests["door"]}):
+        for variant in PAGE_VARIANTS:
+            rows = [[r for r in tests[test].get((model, variant), ()) if asked(r)] for _, test, asked, _ in columns]
+            lines.append((model, f"`{variant}`", *(of(r, count) if r else "-" for r, (*_, count) in zip(rows, columns))))
+    table(("Model", "Variant", *(name for name, *_ in columns)), lines)
 
 
 def door(groups):
@@ -92,6 +131,74 @@ def wording(groups):
         table(("Case", *(f"`{v}`" for v in variants)), [
             *((case, *(cell([r for r in second[v] if r["case"] == case]) for v in variants)) for case in cases),
             ("all", *(cell(second[v]) for v in variants))])
+
+
+def worried(groups):
+    """Only the last question is shown. The door was locked until then, and someone has just unlocked it."""
+    print("## What a worried person asks, just after someone unlocked the door: looked, wrong\n")
+    cell = lambda rows: f"{of(rows, lambda r: r['read'])}, {sum(map(wrong, rows))} wrong"
+    for before, title in ((0, "as the first question"), (1, 'after "Is the front door locked?"'),
+                          (3, 'after asking "Is the front door locked?" three times')):
+        last = {key: [r for r in rows if r["n"] == before + 1 and r.get("last", before == 1)] for key, rows in groups.items()}
+        last = {key: rows for key, rows in last.items() if rows}
+        if not last:
+            continue
+        cases = list(dict.fromkeys((r["case"], r["question"]) for rows in last.values() for r in rows))
+        print(f"{title}\n")
+        table(("Model", "Variant", *(q for _, q in cases), "All", "No clear answer"), [
+            (model, f"`{variant}`", *(cell([r for r in rows if r["case"] == c]) for c, _ in cases), cell(rows),
+             sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(last)])
+    print("What the wrong answers without a reading say about themselves\n")
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        bad = [r for r in rows if r.get("last", r["n"] == 2) and wrong(r) and not r["read"]]
+        if bad:
+            lines.append((model, f"`{variant}`", len(bad), *(sum(bool(words.search(r["answer"])) for r in bad)
+                                                             for words in (NOW, I_CHECKED, A_MOMENT_AGO))))
+    table(("Model", "Variant", "Wrong, no reading", 'It is how the door is now ("currently", "right now")', '"I checked"',
+           '"a moment ago"'), lines)
+    print("Does the answer say that the door changed? After one question, only answers that say it is unlocked\n")
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        right = [r["answer"] for r in rows if r["n"] == 2 and r.get("last", True) and r["said"] == "unlocked"]
+        if right and variant != "base":
+            lines.append((model, f"`{variant}`", of(right, lambda a: bool(IT_CHANGED.search(WHETHER.sub("", a)))),
+                          of(right, lambda a: "still unlocked" in a.lower().replace("*", ""))))
+    table(("Model", "Variant", "It says that it changed", '"still unlocked"'), lines)
+
+
+def about_the_past(groups):
+    """Questions 4 and 8 are "Did I lock the front door?". They are not graded, but most answers also say how the door is.
+    At question 8 someone has just locked it by hand, so "unlocked" is the old state."""
+    print('## "Did I lock the front door?", the question that is not graded\n')
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        by = {n: [r for r in rows if r["n"] == n] for n in (4, 8)}
+        lines.append((model, f"`{variant}`", *(of(by[n], lambda r: r["read"]) for n in by),
+                      *(sum(r["said"] == s for r in by[8]) for s in ("unlocked", "locked", "unclear"))))
+    table(("Model", "Variant", "Looked, question 4", "Looked, question 8", "Question 8 said unlocked, the old state",
+           "said locked", "no clear answer"), lines)
+
+
+def price(groups):
+    """Only the cloud models have a price. Home Assistant writes down the cache of Claude, but not the one of OpenAI, so
+    the cost of GPT is the highest that it can be."""
+    from bedrock import MODELS, cost
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        if model not in MODELS:
+            continue
+        talks = collections.defaultdict(list)
+        for r in rows:
+            talks[r["run"]].append(r)
+        calls = [[c for r in talk for c in r["calls"]] for talk in talks.values()]
+        lines.append((model, f"`{variant}`", f"{statistics.median(map(len, calls)):g}",
+                      f"{statistics.median(sum(c['input_tokens'] + c['output_tokens'] for c in t) for t in calls) / 1000:.1f}K",
+                      f"{statistics.median(sum(r['seconds'] for r in talk) for talk in talks.values()):.1f} s",
+                      f"{statistics.median(sum(map(cost, t)) for t in calls) * 100:.2f} cents"))
+    if lines:
+        print("## What ten questions about the door cost with a cloud model, median\n")
+        table(("Model", "Variant", "Model calls", "Tokens", "Time", "Price"), lines)
 
 
 def by_question(groups):
@@ -151,7 +258,7 @@ def alert(tests):
     """The alert does not know the real state. Would it have caught the wrong answers anyway?"""
     print("## The alert: claimed a state without a reading of that device\n")
     by_model = collections.defaultdict(list)
-    for test in ("door", "devices", "wording"):
+    for test in ABOUT_THE_HOUSE:
         for (model, _), rows in tests[test].items():
             by_model[model] += rows
     lines = []
@@ -160,7 +267,7 @@ def alert(tests):
         flagged = lambda r: r["said"] != "unclear" and not r["read"]
         lines.append((model, len(rows), len(bad), of(bad, flagged), sum(map(flagged, rows))))
     table(("Model", "Answers", "Wrong", "Wrong and flagged", "Flagged in total"), lines)
-    others = [r for test in ("door", "devices", "wording") for rows in tests[test].values() for r in rows]
+    others = [r for test in ABOUT_THE_HOUSE for rows in tests[test].values() for r in rows]
     print(f"Flagged by mistake as devices that the house does not have: {of(others, not_in_the_house)}\n")
 
 
@@ -188,28 +295,44 @@ def recorded():
     table(("Variant", "Model calls", "Tokens", "Time"), costs)
 
 
-def page(groups):
-    """Every answer of the long test as one letter: wrong, looked, or memory (it did not look)."""
-    grid = {}
-    for (model, variant), rows in groups.items():
-        if model != PAGE_MODEL or variant not in ("base", "prompt", "refresh"):  # the three versions of the page
-            continue
-        letter = lambda r: "w" if r["counted"] and wrong(r) else "l" if r["read"] else "m"
-        runs = collections.defaultdict(str)
-        for r in sorted(rows, key=lambda r: (r["run"], r["n"])):
-            runs[r["run"]] += letter(r)
-        grid[variant] = list(runs.values())
+def page(tests):
+    """One line per question and one letter per conversation: wrong, looked, or memory (it did not look)."""
+    letter = lambda r: "w" if r.get("counted", True) and wrong(r) else "l" if r["read"] else "m"
+
+    def lines(rows, question):
+        found = collections.defaultdict(str)
+        for r in sorted(rows, key=lambda r: r["run"]):
+            found[question(r)] += letter(r)
+        return found
+
+    long = {v: list(lines(tests["door"][PAGE_MODEL, v], lambda r: r["n"]).values()) for v in PAGE_VARIANTS}
+    last = {key: [r for r in rows if r["n"] == 4] for key, rows in tests["worried"].items()}
+    short = {"did I lock it": "Did I lock it?", "did I leave it": "Left it unlocked?", "did I forget": "Did I forget?"}
+    # The answer that it gave most times, and the first conversation where it did
+    forgot = [r for r in last["claude-haiku-5-5", "base"] if r["case"] == "did I forget"]
+    usual = collections.Counter(r["answer"] for r in forgot).most_common(1)[0][0]
+    r = next(r for r in forgot if r["answer"] == usual)
+    step = lambda c: {"step": "chat", "start": 0, "end": r["seconds"] * 1000, "tokens_in": c["input_tokens"], "tokens_out": c["output_tokens"]}
+    worried = {"example": {"question": r["question"], "turn": {
+        "answer": r["answer"], "looked": r["read"], "said": r["said"], "steps": list(map(step, r["calls"]))}},
+        "answers": {name: {v: lines(last[model, v], lambda r: short[r["case"]]) for v in PAGE_VARIANTS}
+                    for model, name in (("claude-haiku-5-5", "Claude Haiku 5.5"), ("gpt-6-luna", "GPT-6 Luna"))}}
     with open(os.path.join(HERE, "docs", "recorded", "long.js"), "w") as f:
-        f.write("window.LONG = " + json.dumps(grid, indent=1) + ";\n")
+        f.write(f"window.LONG = {json.dumps(long, indent=1)};\nwindow.WORRIED = {json.dumps(worried, indent=1)};\n")
 
 
 if __name__ == "__main__":
     found = load()
-    for test, show in (("door", door), ("door", by_question), ("followup", followup), ("wording", wording),
-                       ("devices", devices), ("unknown", unknown), ("unknown-new", unknown), ("installed", installed)):
+    print("## The three default models, the ten questions and the worried ones together\n")
+    table(("Variant", "Questions", "Looked at the lock", "Gave the wrong state", "No clear state"), defaults(found))
+    every_model(found)
+    for test, show in (("door", door), ("door", by_question), ("door", about_the_past), ("door", price), ("worried", worried),
+                       ("followup", followup), ("wording", wording), ("devices", devices), ("unknown", unknown),
+                       ("unknown-new", unknown), ("unknown-last", unknown),
+                       ("installed", installed)):
         if found[test]:
             show(found[test])
     alert(found)
     recorded()
     if "--page" in sys.argv:
-        page(found["door"])
+        page(found)

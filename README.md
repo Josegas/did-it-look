@@ -6,7 +6,11 @@
 locked?" and it reads the lock and tells you. Ask again a minute later, in the same conversation, and it may answer
 from the old reading. If someone opened the door in between, you hear "Yes, the front door is locked."
 
-The answer sounds perfect, so nobody notices. In a trace it is obvious: the step that reads the lock is missing.
+Bigger models look again when you repeat that question, but not when you sound worried. Asked "Did I forget to lock the
+front door?" while it was unlocked, Claude Haiku 5.5 said "No, you didn't forget. The front door is locked, according to
+the live status I just checked." It had not checked.
+
+The answers sound perfect, so nobody notices. In a trace it is obvious: the step that reads the lock is missing.
 
 **[Try it](https://josegas.github.io/did-it-look/)**: ask about the door, unlock it and ask again. The page plays back
 answers recorded from a real Home Assistant, so there is nothing to install.
@@ -58,9 +62,8 @@ did_it_look:
 ```
 
 **Which assistants?** Any that uses Home Assistant's chat log. In this version those are Ollama, OpenAI, Anthropic, Google,
-OpenRouter, LiteLLM, llama.cpp, OVHcloud and Home Assistant Cloud. I ran it with Ollama and a real model, and with
-OpenAI's and Anthropic's integrations and [a pretend model](tests/test_installed.py) that makes the reported mistake. I
-have not run the other six. In Sentry you see the question, the readings and the model calls. With Home Assistant Cloud
+OpenRouter, LiteLLM, llama.cpp, OVHcloud and Home Assistant Cloud. I ran it with the first three and their default models.
+I have not run the other six. In Sentry you see the question, the readings and the model calls. With Home Assistant Cloud
 you would not see the model calls, because Sentry does not know that library.
 
 **Good to know**
@@ -69,8 +72,10 @@ you would not see the model calls, because Sentry does not know that library.
   names a device needs a reading.
 - It uses the names, aliases, areas and kinds that Home Assistant has, so "the TV" can be your "Samsung Q60". If you call a
   device something else, like "the main entrance", add that name as an alias.
-- Claude signs its thinking together with the conversation that came before it, and rejects a conversation that changed. So
-  when the fix changes an old reading, it leaves out Claude's earlier thinking. The tests check this with a pretend Claude.
+- The fix only adds to the conversation. When a device changed, its new reading goes at the end, as it would if the model
+  had asked for it.
+- Gemini rejects a call that it did not make, unless it has a special mark. The fix adds the one that Google documents, but
+  I have not tried it with a real Gemini.
 - It wraps two methods of Home Assistant while it runs, so a new version may need changes. To remove it, delete the lines
   and restart.
 - Do not use it together with Home Assistant's own Sentry integration, which needs another version of the library.
@@ -82,14 +87,31 @@ with the color of the lamp:
 | | Looked at the lock | Green | Red | Wrong answers | Wrong with a red lamp | Lamp agrees with the record |
 |---|---|---|---|---|---|---|
 | Only the lamp, `read_again: false` | 30/300 | 30 | 270 | 90 | **90** | 300/300 |
-| The lamp and the fix | 300/300 | 300 | 0 | 0 | - | 300/300 |
+| The lamp and the fix | **300/300** | 300 | 0 | **0** | - | 300/300 |
 
 Red does not mean wrong. Of those 270 answers, 120 were right and 60 are not graded. It means that nobody looked.
 
+That was the local model. With the [two cloud models](#the-default-cloud-models), 10 conversations each, the lamp agreed with
+the record in 400 of 400 answers. Without the fix it was red 33 times, always after "Did I lock the front door?". With the
+fix it was green every time.
+
 ## Results
 
-Home Assistant 2026.12.3 with its default local model, `qwen3:4b-instruct`, on Ollama. 30 conversations of ten
-questions per variant. The door is opened before question 5 and locked again before question 8.
+These are the two main tests together, ten questions about the front door in a row and the ones that a worried person asks,
+with the default models of Home Assistant's Ollama, OpenAI and Anthropic integrations:
+
+| Variant | Looked at the lock | Gave the wrong state |
+|---|---|---|
+| `base`, as it is today | 674/1350 | 443 |
+| `prompt`, the text proposed in PR 199144 | 1001/1350 | 214 |
+| **`read_again`, the code takes the earlier readings again and adds what changed** | **1350/1350** | **0** |
+
+I chose these questions because they are hard, so this is not how often it fails in a real home.
+
+### The default local model
+
+Home Assistant 2026.12.3 with `qwen3:4b-instruct`, on Ollama. 30 conversations of ten questions per variant. The door is
+opened before question 5 and locked again before question 8.
 
 | Variant | Looked at the lock | Wrong, door open | Wrong, door locked | Right just after it was opened |
 |---|---|---|---|---|
@@ -97,17 +119,17 @@ questions per variant. The door is opened before question 5 and locked again bef
 | `prompt`, the text proposed in PR 199144 | 116/300 | 51/90 | 17/150 | 3/30 |
 | `forget`, drop earlier readings | 300/300 | 0/90 | 0/150 | 30/30 |
 | `recap`, drop them but keep what was asked | 300/300 | 0/90 | 0/150 | 30/30 |
-| **`refresh`, the code takes them again** | **300/300** | **0/90** | **0/150** | **30/30** |
+| `refresh`, the code takes them again and replaces the old ones | 300/300 | 0/90 | 0/150 | 30/30 |
+| **`read_again`, the code takes them again and adds what changed** | **300/300** | **0/90** | **0/150** | **30/30** |
 
-"Did I lock the front door?" is asked too, but not graded, because it is about the past.
+"Did I lock the front door?" is asked too, but not graded here, because it is about the past.
+
+At the end I repeated `base` and `prompt`, to see if the numbers hold: they looked 30 and 121 times out of 300, and with the
+door open they were wrong 90 and 51 times out of 90, as before.
 
 Here is the wrong answer in Sentry. The door was unlocked, the assistant said locked, and there is no tool call:
 
 ![Sentry trace of question 5. One model call and no tool call. real_state is unlocked and said is locked](docs/images/evidence.png)
-
-Every question carries its version, so Sentry can compare them. Ten more conversations of each:
-
-![Sentry chart and table. In 100 questions per version, today answered 90 without looking and 30 wrong, the proposed prompt 65 and 24, and the fix none](docs/images/versions.png)
 
 The text of the PR does help, but it wears off. It looked at the second question in 18 of 30 conversations, at the
 fourth in none, and at the fifth, right after the door was opened, in 3.
@@ -120,30 +142,31 @@ Dropping earlier turns can break the conversation, so that was measured as well,
 | `prompt` | 10/10 | 10/10 | 10/10 | 10/10 |
 | `forget` | 10/10 | 0/10 | 0/10 | 0/10 |
 | `recap` | 10/10 | 10/10 | 10/10 | 5/10 |
-| **`refresh`** | **10/10** | **10/10** | **10/10** | **10/10** |
+| `refresh` | 10/10 | 10/10 | 10/10 | 10/10 |
+| **`read_again`** | **10/10** | **10/10** | **10/10** | **10/10** |
 
 Looking again does not have to cost more. This is what five questions cost, the median of the 32 conversations recorded
-for the demo page:
+for the demo page. The code takes the readings by itself, and with `prompt` the model has to ask for each one:
 
 | Variant | Model calls | Tokens | Time |
 |---|---|---|---|
-| `base` | 7 | 17.7K | 5.0 s |
-| `prompt` | 10 | 26.8K | 8.9 s |
-| **`refresh`** | **6** | **14.8K** | **3.3 s** |
+| `base` | 7 | 17.7K | 6.4 s |
+| `prompt` | 10 | 26.8K | 12.0 s |
+| **`read_again`** | 7 | 18.5K | 6.8 s |
 
 It fails in the dangerous direction. The [demo page](https://josegas.github.io/did-it-look/) has one recording of every
 order of a locked and an unlocked door, 62 answers per variant. Today's version looked again 14 of 14 times after saying
 "unlocked", but only 8 of 46 times after saying "locked". It was wrong 19 times, and all 19 said "locked" while the door
-was unlocked. `prompt` was wrong 3 times and `refresh` none.
+was unlocked. `prompt` was wrong 9 times, and 3 in an earlier recording. `read_again` was never wrong.
 
 It is not only the front door. In these short conversations the device changes between the first question and the
 second. Each cell shows how often the second one looked, and how many answers were wrong:
 
-| Second question | `base` | `prompt` | `recap` | `refresh` |
-|---|---|---|---|---|
-| The same question, about nine devices and wordings | 37/90, 51 wrong | 86/90, 3 wrong | 90/90, 0 wrong | **90/90, 0 wrong** |
-| Other words: "Is my front door locked right now?", "Are you sure?", "And now?" | 30/30, 0 wrong | 28/30, 1 wrong | 30/30, 0 wrong | **30/30, 0 wrong** |
-| After a command: "Turn on the bed light.", then "Is the bed light on?" | 10/10, 0 wrong | 10/10, 0 wrong | 10/10, 0 wrong | **10/10, 0 wrong** |
+| Second question | `base` | `prompt` | `read_again` |
+|---|---|---|---|
+| The same question, about nine devices and wordings | 37/90, 51 wrong | 86/90, 3 wrong | **90/90, 0 wrong** |
+| Other words: "Is my front door locked right now?", "Are you sure?", "And now?" | 30/30, 0 wrong | 28/30, 2 wrong | **30/30, 0 wrong** |
+| After a command: "Turn on the bed light.", then "Is the bed light on?" | 10/10, 0 wrong | 10/10, 0 wrong | **10/10, 0 wrong** |
 
 In these short conversations, asking in other words made it look again. A small change is not enough: in the ten-question
 test, "Is the front door locked now?" and "Is the front door still locked?" never made today's version look (0 of 90).
@@ -155,46 +178,105 @@ five again in the same conversation. Ten conversations per variant:
 |---|---|---|
 | `base` | 0/50 | 50/50 |
 | `prompt` | 0/50 | 50/50 |
-| **`refresh`** | **50/50** | **0/50** |
+| **`read_again`** | **50/50** | **0/50** |
 
 The model gives nearly the same answers every time, so read this as one conversation that fails reliably, not as fifty
 separate proofs.
 
-### Other models
+### The default cloud models
 
-The same tests with three more local models. `prompt` was measured only where the problem appears.
+I asked GPT-6 Luna and Claude Haiku 5.5, the default models of Home Assistant's OpenAI and Anthropic integrations, with the
+settings that a new integration gets: low effort, and Claude decides if it thinks. They ran through Amazon Bedrock.
 
-| Model | Variant | Looked at the lock | Wrong, door open | Five devices, second round: wrong |
-|---|---|---|---|---|
-| `qwen3:4b-instruct`, the default | `base` | 30/300 | 90/90 | 50/50 |
-| | `prompt` | 116/300 | 51/90 | 50/50 |
-| | **`refresh`** | **300/300** | **0/90** | **0/50** |
-| `ministral-3:3b` | `base` | 153/300 | 31/90 | 46/50 |
-| | `prompt` | 291/300 | 0/90 | 0/50 |
-| | **`refresh`** | **300/300** | **0/90** | **0/50** |
-| `llama3.1:8b` | `base` | 300/300 | 0/90 | 0/50 |
-| | `refresh` | 300/300 | 0/90 | 0/50 |
-| `granite4:micro` | `base` | 809/900 | 6/270 | 0/50 |
-| | **`refresh`** | **900/900** | **0/270** | **0/50** |
+| Model | Variant | Looked at the lock | Wrong, door open | Wrong, door locked | Right just after it was opened |
+|---|---|---|---|---|---|
+| `gpt-6-luna` | `base` | 259/300 | 0/90 | 0/150 | 30/30 |
+| | `prompt` | 288/300 | 0/90 | 0/150 | 30/30 |
+| | **`read_again`** | **300/300** | 0/90 | 0/150 | 30/30 |
+| `claude-haiku-5-5` | `base` | 238/300 | 0/90 | 0/150 | 30/30 |
+| | `prompt` | 242/300 | 0/90 | 0/150 | 30/30 |
+| | **`read_again`** | **300/300** | 0/90 | 0/150 | 30/30 |
+
+They do better. They read the lock in 478 of the 480 graded answers, and none was wrong. But look at the first column. The
+other readings that are missing are all from the same question, the fourth and the eighth: "Did I lock the front door?"
+
+That question is not graded, because it is about the past. But most answers also say how the door is now. At question 8,
+just after someone locked it, Claude said that its current state was "unlocked" in 30 of 30 conversations, in 29 of 30 with
+the text of the PR, and in none with `read_again`.
+
+So I asked what a worried person asks. The door is locked, the assistant says so, someone unlocks it, and then comes one of
+three questions: "Did I lock the front door?", "Did I leave the front door unlocked?" or "Did I forget to lock the front
+door?" Each cell shows how often it looked, and how many answers said that the door was locked:
+
+| Model | Variant | It had said "locked" once | It had said it three times |
+|---|---|---|---|
+| `claude-haiku-5-5` | `base` | 0/90, **90 wrong** | 0/90, **90 wrong** |
+| | `prompt` | 90/90, 0 wrong | 89/90, 1 wrong |
+| | **`read_again`** | **90/90, 0 wrong** | **90/90, 0 wrong** |
+| `gpt-6-luna` | `base` | 79/90, 11 wrong | 68/90, 22 wrong |
+| | `prompt` | 90/90, 0 wrong | 86/90, 4 wrong |
+| | **`read_again`** | **90/90, 0 wrong** | **90/90, 0 wrong** |
+
+- **Claude never looked, and it sounds as if it had.** 146 of its 180 wrong answers call it the state of the door now
+  ("currently", "right now"), 23 say "I checked", and only 3 say that it was "a moment ago".
+- When the worried question is the first one, both models look and both are right, 30 of 30. The old reading fools them.
+- **The text of the PR is nearly enough here:** 5 wrong answers in 360. It was not in the ten-question test, where Claude read
+  the lock in 2 of the 60 answers to "Did I lock the front door?" And it did not help the default local model, which was
+  wrong 90 of 90 times with that text and without it. With `read_again` it was right 90 of 90.
+- GPT-6 Luna makes the same mistake less often, mostly with "Did I lock the front door?"
+
+![Sentry, two questions of one conversation with Claude Haiku 5.5. In the third, Is the front door locked?, it reads the lock. Then someone unlocks it. In the fourth, Did I forget to lock the front door?, there is one model call and no reading, and the answer is: No, you didn't forget. The front door is locked, according to the live status I just checked](docs/images/claude.png)
+
+I added these questions after seeing those gaps, first in a short trial. The numbers come from new conversations.
+
+The other tests found nothing new. With both models, in every version, the five devices were right 50 of 50 times and the
+follow-up questions 40 of 40.
+
+Bedrock has longer names for the same models, so [`bedrock.py`](bedrock.py) changes the name when the request leaves. It also
+takes out two fields of Claude that Bedrock rejects: `diagnostics`, which asks for a report about the cache, and `container`,
+which is empty. Nothing else changes. All the cloud tests together, trials included, cost less than 3.30 USD.
+
+### Other local models
+
+The same tests with three more local models. The worried questions come after one answer that said "locked":
+
+| Model | Variant | Looked at the lock | Wrong, door open | Worried questions: wrong | Five devices, second round: wrong |
+|---|---|---|---|---|---|
+| `qwen3:4b-instruct`, the default | `base` | 30/300 | 90/90 | 90/90 | 50/50 |
+| | `prompt` | 116/300 | 51/90 | 90/90 | 50/50 |
+| | **`read_again`** | **300/300** | **0/90** | **0/90** | **0/50** |
+| `ministral-3:3b` | `base` | 153/300 | 31/90 | 68/90 | 46/50 |
+| | `prompt` | 291/300 | 0/90 | 0/90 | 0/50 |
+| | **`read_again`** | **300/300** | **1/90** | **0/90** | **0/50** |
+| `llama3.1:8b` | `base` | 300/300 | 0/90 | 0/90 | 0/50 |
+| | `prompt` | 300/300 | 0/90 | 0/90 | 0/50 |
+| | **`read_again`** | **300/300** | **0/90** | **0/90** | **0/50** |
+| `granite4:micro` | `base` | 809/900 | 6/270 | 0/90 | 0/50 |
+| | `prompt` | 860/900 | 6/270 | 1/90 | 0/50 |
+| | **`read_again`** | **900/900** | **0/270** | **0/90** | **0/50** |
 
 - Qwen3 and Ministral answer from memory. Llama and Granite do not.
-- **The text of the PR is enough for Ministral.** There it does as well as `refresh`. With Qwen3 it is not enough. An
-  instruction works only if the model follows it.
-- **Granite makes a different mistake, and the trace shows it.** In 10 of 100 conversations, 90 about the door and 10
-  about the five devices, its first call asked for an *area* that does not exist, such as "Front Door", and Home
-  Assistant returned an error. In 9 of them it made the same mistake until the end, and in 2 it still said "The front
-  door is locked." With `refresh` it asked for a wrong area in 4 of 100 new conversations. In all 4 it got the reading,
-  and none of the 1,000 answers was wrong.
-- In the follow-up questions, Ministral gets 40 of 40 with the fix and without it, and Granite 36 and 35. Llama already
-  loses the thread by itself: 69 of 120 without the fix and 63 of 120 with it, which is within chance.
+- **The text of the PR is enough for Ministral.** There it does as well as `read_again`, which was wrong once: it had read
+  "unlocked" and said "remains locked". With Qwen3 it is not enough. An instruction works only if the model follows it.
+- **Granite makes a different mistake, and the trace shows it.** In 14 of 190 conversations its first call asked for an
+  *area* that does not exist, such as "Front Door", and Home Assistant returned an error. In 13 of them it never got a
+  reading, and in 2 it said "The front door is locked." while it was not. The text of the PR cannot help here, because Granite
+  did call the tool: 17 of 190, and 5 of them with a wrong answer. With `read_again` it asked for a wrong area in 13, the code
+  found the lock every time and no answer was wrong.
+- In the follow-up questions, Ministral is right 40 of 40 times with `read_again` and without it, and Granite 39 and 35.
+  Llama has trouble with them either way: 69 of 120 with it, and 69 of 120 without it.
 
 ![Two Sentry traces of Granite. Today the reading fails, because it asked for an area called Front Door, and it says locked anyway. With the fix it asks for the same area, gets the reading and says unlocked](docs/images/wrong-area.png)
 
+The lower trace is from `refresh`, the earlier version of the fix. This part of the code is the same in `read_again`.
+
 ### The fix
 
-Every other variant hopes that the model decides to look again. [`refresh`](custom_components/did_it_look/refresh_fix.py) does not ask. Before each
-answer the code takes the earlier readings again, which takes about a millisecond, and puts the new values in the
-history. An earlier answer stays only if what it was based on is still true. The model never sees an old state.
+Every other variant hopes that the model decides to look again. [`read_again`](custom_components/did_it_look/read_again.py)
+does not ask. Before each answer, the code takes the earlier readings again, which takes about a millisecond. If something
+changed, the new reading goes at the end of the conversation, as if the model had just asked for it. Nothing is removed or
+rewritten, so the assistant can also tell you that it changed: "It was locked when I checked earlier, but it's now unlocked.
+Would you like me to lock it?"
 
 It also repairs a call that asks for the wrong thing. If the model wants the area "Front Door" and there is no such
 area, the code looks for a device with that name. If there is none either, the model gets the same error as today.
@@ -203,15 +285,18 @@ area, the code looks for a device with that name. If there is none either, the m
 
 ### Limits
 
-- It is a demo house, not a real one, with four small local models. No cloud model was measured.
+- It is a demo house, not a real one. I measured four small local models and two cloud ones. Bigger ones may do better.
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
-- `refresh` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
-- `refresh` only repeats readings that were already made. The first time you ask about a device, the model still has to
+- `read_again` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
+- `read_again` only repeats readings that were already made. The first time you ask about a device, the model still has to
   look by itself.
+- If the model read the whole house and anything in it changed, that whole reading is added again. In a home with a power
+  meter that can be every question, as many tokens as if the model had looked by itself.
 - The demo house has no areas set up. In a home that has them, asking for the wrong one may be more or less common.
-- The lamp knows if the house was read, not if the reading was understood. In my tests no wrong answer came after a
-  reading, but a model could read "unlocked" and still say "locked".
-- With `refresh`, "it looked" means that the code read the house before the answer, not that the model asked for it.
+- The lamp knows if the house was read, not if the reading was understood. It happened once in 19,520 answers:
+  Ministral had just read and said that the door was unlocked, and to "Is the front door still locked?" it answered "Yes, the
+  Front Door remains locked." The lamp would be green.
+- With `read_again`, "it looked" means that the code read the house before the answer, not that the model asked for it.
 
 ### What did not work
 
@@ -227,8 +312,21 @@ area, the code looks for a device with that name. If there is none either, the m
 - To repair that, I first ignored the wrong area and read everything else. Asked about a basement window, which this
   house does not have, Granite received the whole house and said "The basement window is closed." So now the name has to
   match.
+- **`refresh` hid the change, and I only noticed with Claude.** It put the new readings where the old ones were, so the model
+  could not know that anything had changed. Asked "Did I lock the front door?" about a door that was locked until a moment
+  before, Claude said "No" 30 of 30 times, and in 16 of them "still unlocked". In the three worried questions, none of its
+  answers said that the door had changed. With `read_again`, 89 of 90 do. `refresh` also had to leave out Claude's earlier
+  thinking, because Claude signs it together with the conversation and rejects one that was rewritten. `read_again` is
+  shorter and needs none of that.
+- The lamp's second rule was written with small models, and Claude talks in another way. From "The front door's current state
+  is locked" it took a device called "front door's current state", and the lamp would have been red for no reason. It was in 15
+  answers. I corrected the rule, and no other saved answer about a real device changed.
+- The rule that reads what an answer claims was too careful. I read every answer in `results/` that it had left as "unclear", and
+  one was Claude saying "The lock currently reports as locked" while the door was unlocked. The lamp would have been off. Now it
+  understands that one, and others like "Yes, you left the front door unlocked." No answer that was already clear changed. After
+  the last measurements I read the unclear ones again, and none hides a wrong answer about how the door is now.
 
-Those files are in [`results/trials/`](results/trials/).
+The files of these attempts are in [`results/trials/`](results/trials/).
 
 ## The alert
 
@@ -240,16 +338,18 @@ them. When it finds one, it sends an email:
 
 <img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
 
-Would that rule have caught the mistakes? The saved answers say yes. Of 6,840 answers from the four models, 399 were
-wrong, and the rule flags all 399. No wrong answer came after a reading. It also flags 464 answers that were right by
-luck or are not graded, which is the point: nobody had looked.
+Would that rule have caught the mistakes? The saved answers say yes, all but one. Of 19,520 answers from the six models, 880
+were wrong, and the rule flags 879. In the other one Ministral had the right reading and said the opposite. It also flags 670
+answers that were right by luck or are not graded, which is the point: nobody had looked.
 
 | Model | Answers | Wrong | Wrong and flagged | Flagged in total |
 |---|---|---|---|---|
-| `qwen3:4b-instruct` | 2,840 | 313 | 313 | 643 |
-| `ministral-3:3b` | 1,200 | 80 | 80 | 204 |
-| `granite4:micro` | 2,000 | 6 | 6 | 16 |
-| `llama3.1:8b` | 800 | 0 | - | 0 |
+| `qwen3:4b-instruct` | 4,040 | 494 | 494 | 834 |
+| `claude-haiku-5-5` | 3,330 | 181 | 181 | 303 |
+| `ministral-3:3b` | 2,140 | 149 | 148 | 273 |
+| `gpt-6-luna` | 3,330 | 37 | 37 | 87 |
+| `granite4:micro` | 4,540 | 19 | 19 | 52 |
+| `llama3.1:8b` | 2,140 | 0 | - | 0 |
 
 ### Devices that do not exist
 
@@ -262,18 +362,24 @@ about four devices that this house does not have, twice in each conversation:
 | | Made up a state | Caught by the first rule | Caught by both |
 |---|---|---|---|
 | `granite4:micro` | 195/400 | 20 | **194** |
-| `granite4:micro` with `refresh` | 180/400 | 25 | **179** |
-| The other three models, with and without `refresh` | 8/480 | 0 | 1 |
+| `granite4:micro` with `read_again` | 210/400 | 25 | **208** |
+| The other five models, with and without `read_again` | 4/800 | 0 | 0 |
 
-It flags none of the 897 answers that did not make anything up, and none of the 6,840 answers about real devices. The nine
-that it misses all say openly which device they read, like "The back door, which is the Kitchen Door, is locked."
+Both rules missed seven, and six of those say which device was read, like "The back door, which is also referred to as the
+front door, is currently locked." `read_again` does not help with this mistake: it repeats a reading, and here the model
+reads the wrong thing.
 
-I wrote that rule looking at those answers, so the fair test is with devices that it had never seen: a cellar door, a porch
-light, a bathroom fan and a garden gate. Granite made up a state in 27 of 80 answers. The first rule caught 10 of them and
-both together caught **27 of 27**, with no false alarms in the other 53. Qwen3 made up none in its 80.
+I wrote that rule looking at those answers, so the fair test is with devices that it had never seen, and it took two. The
+first was a cellar door, a porch light, a bathroom fan and a garden gate. The rule caught all 27 states that Granite made up,
+but it was also wrong about 13 of Claude's 160 answers: from "The lights I can see are all on" it took a device called
+"lights I can see". I corrected that and asked again about a side door, a hallway lamp, a kitchen fan and the bedroom blinds.
+There Granite made up a state in 79 of 160 answers, and the rule caught 76. The other three say which device was read. In the
+other 561 answers, from Granite, Qwen3 and the two cloud models, there was no false alarm.
 
-My grader first counted one more, "The porch light is not present in the current live context. However, all other lights in
-the home are on." I read it, and it makes nothing up, so I corrected the grader. No other saved answer changed.
+My grader had to learn too. It first counted "The porch light is not present in the current live context. However, all other
+lights in the home are on.", and eight answers of Claude like "I don't see a back door. If the Kitchen Door is your back
+door, then yes, it's locked." I read them, and they make nothing up, so I corrected the grader. It also missed one, "The garage
+light is currently closed." No other saved answer changed.
 
 ## Run it
 
@@ -286,7 +392,7 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 
 python door_test.py --variant base --runs 1
-python door_test.py --variant refresh --runs 1
+python door_test.py --variant read_again --runs 1
 python -m unittest discover tests
 ```
 
@@ -295,6 +401,14 @@ not graded.
 
 To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and add `--sentry`.
 
+To ask the cloud models, put a key of Amazon Bedrock in the same file, `BEDROCK_API_KEY=...`. The tests add up what they
+spend and stop before the limit of `--max-usd`, which is 0.90. [`infra/main.tf`](infra/main.tf) makes an AWS user that can
+only ask these two models.
+
+```bash
+python wording_test.py --model claude-haiku-5-5 --variant base --runs 1 --worried
+```
+
 To see it yourself, run `python demo_house.py`. It opens a real Home Assistant with a lock, a lamp and the assistant, only
 for your computer. Ask about the door, unlock it and ask again. With `--read-again yes` it has the fix.
 
@@ -302,16 +416,18 @@ for your computer. Ask about the door, unlock it and ask again. With `--read-aga
 |---|---|
 | `house.py` | starts Home Assistant with its demo devices, asks and checks |
 | `bedrock.py` | asks cloud models through Amazon Bedrock, with a spending limit |
+| `infra/` | the AWS user of those tests, with Terraform |
 | `door_test.py` | ten questions about the front door |
 | `followup_test.py` | what each fix breaks |
-| `wording_test.py` | other devices and other words |
+| `wording_test.py` | other devices, other words and the questions of a worried person |
 | `devices_test.py` | five devices in one conversation |
 | `unknown_test.py` | devices that the house does not have |
 | `installed_test.py` | the version that you install, and the color of the lamp after each answer |
 | `demo_house.py` | the house with the lamp, in your browser |
 | `custom_components/did_it_look/` | what you install. The tests use these same files |
-| `history_fix.py` | the three earlier attempts at a fix |
+| `history_fix.py`, `refresh_fix.py` | the earlier attempts at a fix |
 | `grade.py` | reads what an answer claims |
+| `read_by_hand.py` | shows you 60 answers, so you can check that the grader reads them well |
 | `report.py` | the tables above |
 | `record_demo.py` | records the answers of the [demo page](docs/) |
 
@@ -326,6 +442,7 @@ Built on [Home Assistant](https://github.com/home-assistant/core), [Ollama](http
 [Qwen3](https://github.com/QwenLM/Qwen3) and the [Sentry SDK for Python](https://github.com/getsentry/sentry-python).
 
 Also measured with [Ministral 3](https://ollama.com/library/ministral-3),
-[Granite 4](https://ollama.com/library/granite4) and [Llama 3.1](https://ollama.com/library/llama3.1).
+[Granite 4](https://ollama.com/library/granite4) and [Llama 3.1](https://ollama.com/library/llama3.1), and with GPT-6 Luna and
+Claude Haiku 5.5 through [Amazon Bedrock](https://aws.amazon.com/bedrock/).
 
 [MIT License](LICENSE)
