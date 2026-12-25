@@ -1,13 +1,13 @@
 {
   "domain": "did_it_look",
   "name": "Did it look?",
-  "after_dependencies": ["anthropic", "google_generative_ai_conversation", "ollama", "open_router", "openai_conversation"],
   "codeowners": ["@Josegas"],
+  "config_flow": true,
   "dependencies": ["conversation", "homeassistant"],
   "documentation": "https://github.com/Josegas/did-it-look",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Josegas/did-it-look/issues",
-  "requirements": ["sentry-sdk==3.1.0"],
+  "single_config_entry": true,
   "version": "1.0.0"
 }

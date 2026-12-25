@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Did it look?",
+        "description": "It checks every answer of your AI assistants, and it tells you when they talk about your house without looking at it.",
+        "data": {
+          "read_again": "Read the house again before each answer",
+          "sentry_dsn": "Sentry DSN",
+          "send_text": "Send the words to Sentry too"
+        },
+        "data_description": {
+          "read_again": "This is the fix. Without it, you only know when the assistant did not look.",
+          "sentry_dsn": "Optional. With the DSN of your Sentry project you can see the steps, the time and the tokens of every answer.",
+          "send_text": "The questions, the answers and what was read. Without it, Sentry gets the steps but no words."
+        }
+      }
+    },
+    "error": {
+      "bad_dsn": "This is not a DSN. Copy only the address between the quotes, the one that starts with https",
+      "other_sentry": "This house already uses Home Assistant's own Sentry integration, and only one of the two can run. Remove that one, or leave this empty."
+    },
+    "abort": {
+      "yaml": "It is already in configuration.yaml. Remove that line and restart to use this screen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Did it look?",
+        "data": {
+          "read_again": "Read the house again before each answer",
+          "sentry_dsn": "Sentry DSN",
+          "send_text": "Send the words to Sentry too"
+        },
+        "data_description": {
+          "read_again": "This is the fix. Without it, you only know when the assistant did not look.",
+          "sentry_dsn": "Optional. With the DSN of your Sentry project you can see the steps, the time and the tokens of every answer.",
+          "send_text": "The questions, the answers and what was read. Without it, Sentry gets the steps but no words."
+        }
+      }
+    },
+    "error": {
+      "bad_dsn": "This is not a DSN. Copy only the address between the quotes, the one that starts with https",
+      "other_sentry": "This house already uses Home Assistant's own Sentry integration, and only one of the two can run. Remove that one, or leave this empty."
+    }
+  }
+}

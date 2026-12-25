@@ -8,16 +8,22 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "custom_components", "did_it_look"))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [os.path.join(ROOT, "custom_components", "did_it_look"), ROOT]
 
 from homeassistant.helpers import llm  # must come before sentry_sdk
 
+import httpx
 import ollama
 import sentry_sdk
 from sentry_sdk.transport import Transport
+from sentry_sdk.utils import BadDsn, Dsn
+
+import sentry_tracing
+from custom_components.did_it_look.config_flow import is_dsn
 
 SPANS = []
+CALL = {"function": {"name": "homeassistant__GetLiveContext", "arguments": {"name": "Front Door"}}}
 
 
 class Memory(Transport):
@@ -29,46 +35,30 @@ class Memory(Transport):
                 SPANS.extend(item.payload.json["items"])
 
 
-def piece(**kw):
-    message = ollama.Message(role="assistant", content=kw.pop("content", ""), tool_calls=kw.pop("tool_calls", None))
-    return ollama.ChatResponse(model="fake:1b", message=message, **kw)
-
-
-READ = ollama.Message.ToolCall(function=ollama.Message.ToolCall.Function(
-    name="homeassistant__GetLiveContext", arguments={"name": "Front Door"}))
-
-
-async def fake_chat(self, model, messages, tools=None, stream=False):
-    async def pieces():
-        if messages[-1].role == "tool":
-            yield piece(content="No, it is ")
-            yield piece(content="unlocked.")
-            yield piece(done=True, done_reason="stop", prompt_eval_count=120, eval_count=7)
-        else:
-            yield piece(tool_calls=[READ])
-            yield piece(done=True, done_reason="stop", prompt_eval_count=100, eval_count=5)
-    return pieces()
+def server(request):
+    """The model. It asks for a reading, and then it answers in pieces. Only the last piece has the tokens."""
+    piece = lambda text="", **more: {"model": "fake:1b", "message": {"role": "assistant", "content": text} | more}
+    end = lambda tokens_in, tokens_out: piece() | {
+        "done": True, "done_reason": "stop", "prompt_eval_count": tokens_in, "eval_count": tokens_out}
+    pieces = [piece("No, it is "), piece("unlocked."), end(120, 7)] \
+        if json.loads(request.content)["messages"][-1]["role"] == "tool" else [piece(tool_calls=[CALL]), end(100, 5)]
+    return httpx.Response(200, content="\n".join(map(json.dumps, pieces)))
 
 
 async def fake_tool(self, tool_input):
     return llm.ToolResult(data={"state": "unlocked"})
 
 
-ollama.AsyncClient.chat = fake_chat
-llm.APIInstance.async_call_tool = fake_tool
-import sentry_tracing
-
-
 async def ask():
-    client = ollama.AsyncClient()
+    client = ollama.AsyncClient(host="http://ollama.invalid", transport=httpx.MockTransport(server))
     api = object.__new__(llm.APIInstance)
     messages = [ollama.Message(role="system", content="Rules"),
                 ollama.Message(role="user", content="Is the front door locked?")]
     with sentry_tracing.question(messages[1].content, "run-1", **{"door.variant": "base"}) as span:
         async for _ in await client.chat(model="fake:1b", messages=messages, tools=[], stream=True):
             pass
-        await api.async_call_tool(llm.ToolInput(tool_name=READ.function.name, tool_args={"name": "Front Door"}))
-        messages += [ollama.Message(role="assistant", tool_calls=[READ]),
+        await api.async_call_tool(llm.ToolInput(tool_name=CALL["function"]["name"], tool_args={"name": "Front Door"}))
+        messages += [ollama.Message(role="assistant", tool_calls=[CALL]),
                      ollama.Message(role="tool", content='{"state": "unlocked"}')]
         async for _ in await client.chat(model="fake:1b", messages=messages, tools=[], stream=True):
             pass
@@ -78,6 +68,8 @@ async def ask():
 class Spans(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.addClassCleanup(setattr, llm.APIInstance, "async_call_tool", llm.APIInstance.async_call_tool)
+        llm.APIInstance.async_call_tool = fake_tool
         sentry_tracing.setup("https://public@example.invalid/1", transport=Memory)
         async def twice():
             await ask()
@@ -117,6 +109,21 @@ class Spans(unittest.TestCase):
         self.assertIn("No, it is unlocked.", self.attrs[3]["gen_ai.output.messages"])
         self.assertEqual(self.attrs[3]["gen_ai.system_instructions"], "Rules")
         self.assertTrue(self.attrs[0]["door.read_lock"])
+
+
+class Address(unittest.TestCase):
+    def test_the_form_accepts_the_same_addresses_as_sentry(self):
+        """The form cannot ask Sentry's library, because a house installs it later."""
+        for good in ("https://key@o1.sentry.example/2", "http://key@127.0.0.1:9/1", "https://key:secret@sentry.home/path/3"):
+            with self.subTest(good):
+                self.assertTrue(is_dsn(good))
+                Dsn(good)
+        for bad in ("dsn=https://key@o1.sentry.example/2", "https://o1.sentry.example/2", "https://key@o1.sentry.example",
+                    "https://key@o1.sentry.example/name", "https://key@/2", "ftp://key@sentry.io/2", "key"):
+            with self.subTest(bad):
+                self.assertFalse(is_dsn(bad))
+                self.assertRaises(BadDsn, Dsn, bad)
+        self.assertFalse(is_dsn("https://key@sentry.home:port/2"))
 
 
 if __name__ == "__main__":

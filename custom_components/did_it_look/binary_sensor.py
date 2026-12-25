@@ -9,6 +9,10 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     async_add_entities([AnsweredWithoutLooking()])
 
 
+async def async_setup_entry(hass, entry, async_add_entities):
+    async_add_entities([AnsweredWithoutLooking()])
+
+
 class AnsweredWithoutLooking(BinarySensorEntity):
     _attr_name = "Answered without looking"
     _attr_unique_id = "did_it_look_answered_without_looking"
@@ -22,5 +26,5 @@ class AnsweredWithoutLooking(BinarySensorEntity):
     @callback
     def _answered(self, event):
         self._attr_is_on = event.data["looked"] is False
-        self._attr_extra_state_attributes = {k: event.data.get(k) for k in ("said", "devices", "made_up", "trace_id")}
+        self._attr_extra_state_attributes = {k: event.data.get(k) for k in ("said", "devices", "made_up", "says_it_looked", "trace_id")}
         self.async_write_ha_state()

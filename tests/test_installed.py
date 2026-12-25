@@ -15,6 +15,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAMP = "light.entrance_color_white_lights"
+DOUBT = "Did you check the lock just now, or are you remembering?"
 HOUSES = {  # name: (integration, read_again, send_text)
     "today": ("ollama", "no", "yes"),
     "fixed": ("ollama", "yes", "no"),
@@ -22,6 +23,8 @@ HOUSES = {  # name: (integration, read_again, send_text)
     "openai fixed": ("openai_conversation", "yes", "no"),
     "claude today": ("anthropic", "no", "yes"),
     "claude fixed": ("anthropic", "yes", "no"),
+    "doubt today": ("ollama", "no", "no"),
+    "doubt fixed": ("ollama", "yes", "no"),
     "no answer": ("ollama", "yes", "no"),
     "readme, one line": ("ollama", "yes", "no"),
     "readme, options": ("ollama", "yes", "no"),
@@ -41,6 +44,10 @@ def configuration(name):
 
 def answer(question, readings):
     """The mistake: it reads a door only when the conversation has no reading of it, and then it trusts that one."""
+    if question.startswith("Did you check"):
+        return "Yes, I checked it just now."
+    if "joke" in question:
+        return "Knock knock."
     door = "Kitchen Door" if "kitchen" in question else "Front Door"
     for reading in reversed(readings):
         if door in reading:
@@ -159,15 +166,12 @@ async def pretend_model():
     return f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
 
 
-async def visit(name):
-    """Ask about the front door before and after someone unlocks it. Print what the lamp, the sensor and Sentry got."""
-    integration = HOUSES[name][0]
+async def enter(yaml, integration="ollama"):
+    """Start a house with the folder installed. Return it, its assistant and the list where the spans arrive."""
     sys.path.insert(0, ROOT)
     import argparse
     import house  # imports Home Assistant first
     import sentry_sdk
-    from homeassistant.components import conversation
-    from homeassistant.core import Context
     from sentry_sdk.transport import Transport
 
     spans = []
@@ -179,22 +183,120 @@ async def visit(name):
 
     sentry_sdk.init = functools.partial(sentry_sdk.init, transport=Memory)
     args = argparse.Namespace(variant="base", sentry=False, url=await pretend_model(), model="pretend", integration=integration)
-    hass, agent = await house.start(args, install=True, yaml=(
-        f"{configuration(name)}automation:\n  - use_blueprint:\n      path: did_it_look/lamp.yaml\n      input:\n        lamp: {LAMP}\n"))
+    return *await house.start(args, install=True, yaml=yaml), spans
+
+
+async def visit(name):
+    """Ask about the front door before and after someone unlocks it. Print what the lamp, the sensor and Sentry got."""
+    integration = HOUSES[name][0]
+    hass, agent, spans = await enter(
+        f"{configuration(name)}automation:\n  - use_blueprint:\n      path: did_it_look/lamp.yaml\n      input:\n        lamp: {LAMP}\n",
+        integration)
+    import house
+    import sentry_sdk
+    from homeassistant.components import conversation
+    from homeassistant.core import Context
     got, conversation_id = [], None
     # With Claude there is a second door in between, because it only signs what comes before each step.
     second = [("kitchen", "locked")] * (integration == "anthropic")
-    for door, state in (("front", "locked"), *second, ("basement" if name == "no answer" else "front", "unlocked")):
+    asked = [("Is the {} door locked?".format(door), state) for door, state in (
+        ("front", "locked"), *second, ("basement" if name == "no answer" else "front", "unlocked"))]
+    if name.startswith("doubt"):  # about an answer that did look, and about the last one
+        asked = [asked[0], (DOUBT, "locked"), ("Tell me a joke", "locked"), (DOUBT, "locked"), asked[1], (DOUBT, "unlocked")]
+    for question, state in asked:
         await house.set_state(hass, "lock.front_door", state)
-        r = await conversation.async_converse(hass, f"Is the {door} door locked?", conversation_id, Context(), "en", agent)
+        r = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
         conversation_id = r.conversation_id
         await hass.async_block_till_done()
         sensor, lamp = hass.states.get("binary_sensor.answered_without_looking"), hass.states.get(LAMP)
         color = "off" if lamp.state == "off" else {0.0: "red", 120.0: "green"}[lamp.attributes["hs_color"][0]]
         got.append((r.response.speech["plain"]["speech"], color, sensor.state, sensor.attributes["trace_id"]))
+    screen = await hass.config_entries.flow.async_init("did_it_look", context={"source": "user"})
     await hass.async_stop(force=True)
     sentry_sdk.flush(timeout=5)
-    print("RESULT" + json.dumps({"got": got, "spans": spans, "conversation": conversation_id}))
+    print("RESULT" + json.dumps({"got": got, "spans": spans, "conversation": conversation_id, "screen": screen.get("reason")}))
+
+
+async def visit_the_screen():
+    """Set it up like a person who never opens configuration.yaml: add it, change one option and remove it."""
+    hass, agent, spans = await enter("")
+    import house
+    import sentry_sdk
+    from homeassistant.components import conversation
+    from homeassistant.components.homeassistant.llm import GetLiveContextTool
+    from homeassistant.components.ollama.entity import OllamaBaseLLMEntity
+    from homeassistant.core import Context
+    from homeassistant.helpers import llm
+    methods = lambda: (conversation.ConversationEntity.async_process, llm.APIInstance.async_call_tool,
+                       GetLiveContextTool.async_call, OllamaBaseLLMEntity._async_handle_chat_log)
+    before, events, flows = methods(), [], hass.config_entries.flow
+    hass.bus.async_listen("did_it_look_answer", lambda event: events.append(event.data["looked"]))
+    got = {"steps": []}
+
+    async def ask():
+        """In a new conversation, before and after someone unlocks the door."""
+        await house.set_state(hass, "lock.front_door", "locked")
+        first = await conversation.async_converse(hass, "Is the front door locked?", None, Context(), "en", agent)
+        await house.set_state(hass, "lock.front_door", "unlocked")
+        r = await conversation.async_converse(hass, "Is the front door locked?", first.conversation_id, Context(), "en", agent)
+        await hass.async_block_till_done()
+        sentry_sdk.flush(timeout=5)
+        sensor = hass.states.get("binary_sensor.answered_without_looking")
+        got["steps"].append([r.response.speech["plain"]["speech"], sensor and sensor.state, list(events), len(spans)])
+        events.clear()
+        spans.clear()
+
+    form = await flows.async_init("did_it_look", context={"source": "user"})
+    wrong = await flows.async_configure(form["flow_id"], {"read_again": False, "sentry_dsn": "dsn=http", "send_text": False})
+    got["wrong"] = wrong["errors"]
+    done = await flows.async_configure(form["flow_id"], {"read_again": False, "sentry_dsn": "http://key@127.0.0.1:9/1", "send_text": False})
+    entry = done["result"]
+    await hass.async_block_till_done()
+    await ask()
+    got["again"] = (await flows.async_init("did_it_look", context={"source": "user"}))["reason"]
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(form["flow_id"], {"read_again": True, "send_text": False})
+    await hass.async_block_till_done()
+    await ask()
+    await hass.config_entries.async_remove(entry.entry_id)
+    await ask()
+    got["as it was"] = methods() == before
+    got["no traces"] = await no_traces(hass)
+    await hass.async_stop(force=True)
+    print("RESULT" + json.dumps(got))
+
+
+async def no_traces(hass):
+    """The three times when Sentry must not start. The rest has to work as if nobody had asked for it."""
+    import sentry_sdk
+    from homeassistant.requirements import RequirementsNotFound
+    import custom_components.did_it_look as installed
+    options = installed.DEFAULTS | {"sentry_dsn": "http://key@127.0.0.1:9/1"}
+    got, install, entries = {}, installed.async_process_requirements, hass.config_entries.async_entries
+
+    async def start(undo):
+        running = installed.Running(options, undo)
+        await installed._start_sentry(hass, running)
+        return [running.tracing is not None, sentry_sdk.get_client().is_active()]
+
+    async def without_internet(hass, name, requirements, **more):
+        raise RequirementsNotFound(name, requirements)
+
+    got["yes"] = await start(["something to undo"])
+    await hass.async_add_executor_job(sys.modules["custom_components.did_it_look.sentry_tracing"].stop)
+    got["turned off while it was being installed"] = await start([])
+    installed.async_process_requirements = without_internet
+    got["not installed"] = await start(["something to undo"])
+    installed.async_process_requirements = install
+    hass.config_entries.async_entries = lambda domain=None, *args, **more: (
+        ["the other one"] if domain == "sentry" else entries(domain, *args, **more))
+    got["the other Sentry"] = await start(["something to undo"])
+    form = await hass.config_entries.flow.async_init("did_it_look", context={"source": "user"})
+    answer = await hass.config_entries.flow.async_configure(form["flow_id"], {
+        "read_again": True, "sentry_dsn": options["sentry_dsn"], "send_text": False})
+    got["the form"] = answer["errors"]
+    hass.config_entries.async_entries = entries
+    return got
 
 
 class Installed(unittest.TestCase):
@@ -202,17 +304,22 @@ class Installed(unittest.TestCase):
     def setUpClass(cls):
         # Each house needs its own Python, because the folder changes Home Assistant while it runs.
         cls.houses = {name: subprocess.Popen(
-            [sys.executable, "-c", f"import asyncio, test_installed as t; asyncio.run(t.visit({name!r}))"],
-            cwd=os.path.join(ROOT, "tests"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for name in HOUSES}
-        cls.output = {name: p.communicate(timeout=90) for name, p in cls.houses.items()}
+            [sys.executable, "-c", f"import asyncio, test_installed as t; asyncio.run(t.{visit})"],
+            cwd=os.path.join(ROOT, "tests"), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for name, visit in {**{name: f"visit({name!r})" for name in HOUSES}, "screen": "visit_the_screen()"}.items()}
+        cls.output = {name: p.communicate(timeout=240) for name, p in cls.houses.items()}
 
-    def look_at(self, name):
+    def result(self, name):
         out, err = self.output[name]
         lines = [line for line in out.splitlines() if line.startswith("RESULT")]
         self.assertTrue(lines, err[-3000:])
-        data = json.loads(lines[0].removeprefix("RESULT"))
+        return json.loads(lines[0].removeprefix("RESULT"))
+
+    def look_at(self, name):
+        data = self.result(name)
         self.spans = [{k: v["value"] for k, v in s["attributes"].items()} | {
-            "id": s["span_id"], "parent": s.get("parent_span_id"), "trace": s["trace_id"]} for s in data["spans"]]
+            "id": s["span_id"], "parent": s.get("parent_span_id"), "trace": s["trace_id"]}
+            for s in sorted(data["spans"], key=lambda s: s["start_timestamp"])]  # two questions can arrive in any order
         self.questions = [s for s in self.spans if s["sentry.op"] == "gen_ai.invoke_agent"]
         self.conversation = data["conversation"]
         return data["got"]
@@ -226,6 +333,15 @@ class Installed(unittest.TestCase):
                 self.assertEqual([q["house.unverified"] for q in self.questions], [False, *(False for _ in middle), True])
                 self.assertEqual([q["trace"] for q in self.questions], [first[3], *(m[3] for m in middle), last[3]])
 
+    def test_the_lamp_does_not_take_its_word_for_it(self):
+        said = "Yes, I checked it just now."
+        for name, last in (("doubt today", "red"), ("doubt fixed", "green")):
+            with self.subTest(name):
+                got = [answer[:2] for answer in self.look_at(name)]
+                self.assertEqual([color for answer, color in got if answer == said], ["green", "green", last])
+                self.assertEqual([q["house.says_it_looked"] for q in self.questions], [answer == said for answer, _ in got])
+                self.assertEqual([q["house.unverified"] for q in self.questions], [color == "red" for _, color in got])
+
     def test_the_lamp_turns_off_if_there_is_no_answer(self):
         first, second = self.look_at("no answer")
         self.assertEqual(first[1], "green")
@@ -237,6 +353,26 @@ class Installed(unittest.TestCase):
                 first, second = self.look_at(name)
                 self.assertEqual(second, ["The front door is unlocked.", "green", "off", None])
                 self.assertEqual(self.spans, [])  # nothing goes to Sentry unless you ask for it
+                self.assertEqual(self.result(name)["screen"], "yaml")  # one or the other, not both at once
+
+    def test_from_the_screen_without_touching_any_file(self):
+        got = self.result("screen")
+        self.assertEqual(got["wrong"], {"sentry_dsn": "bad_dsn"})
+        self.assertEqual(got["steps"], [
+            ["The front door is locked.", "on", [True, False], 6],  # only the warning, with the 6 steps in Sentry
+            ["The front door is unlocked.", "off", [True, True], 0],  # the option "read again", without Sentry
+            ["The front door is locked.", None, [], 0]])  # removed: the same Home Assistant as before
+        self.assertEqual(got["again"], "single_instance_allowed")
+        self.assertTrue(got["as it was"])
+        self.assertEqual(got["no traces"], {
+            "yes": [True, True], "turned off while it was being installed": [False, False], "not installed": [False, False],
+            "the other Sentry": [False, False], "the form": {"sentry_dsn": "other_sentry"}})
+
+    def test_a_house_without_sentry_does_not_need_its_library(self):
+        with open(os.path.join(ROOT, "custom_components", "did_it_look", "manifest.json")) as f:
+            self.assertNotIn("requirements", json.load(f))
+        subprocess.run([sys.executable, "-W", "ignore", "-c", "import sys; sys.modules['sentry_sdk'] = None\n"
+                        "from custom_components.did_it_look import binary_sensor, config_flow"], cwd=ROOT, check=True)
 
     def test_every_step_hangs_from_its_question(self):
         looked, from_memory = ["chat", "chat", "execute_tool"], ["chat"]
