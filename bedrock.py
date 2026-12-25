@@ -18,8 +18,9 @@ MODELS = {  # name: (integration, name in Bedrock, path)
     "claude-haiku-5-5": ("anthropic", "global.anthropic.claude-haiku-5-5", "/anthropic"),
 }
 # USD per million tokens, the same for both models: https://aws.amazon.com/bedrock/pricing/ (December 2026)
-# All the input is counted at the price of writing the cache, the highest one, so the bill cannot be higher.
-INPUT, OUTPUT = 0.125, 0.50
+# The input counts as written to the cache, the highest price, unless the answer says that it was read from there.
+# So the bill cannot be higher.
+INPUT, FROM_CACHE, OUTPUT = 0.125, 0.01, 0.50
 ONE_CALL = 0.005  # more than one call can cost: 3,000 tokens out, the limit of both integrations, and 28,000 in
 SPENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".bedrock_spent")  # one line per call, of every test
 
@@ -41,9 +42,14 @@ def spent():
         return sum(map(float, f))
 
 
+def cost(stats):
+    cached = stats.get("cached_input_tokens") or 0
+    return ((stats["input_tokens"] - cached) * INPUT + cached * FROM_CACHE + stats["output_tokens"] * OUTPUT) / 1e6
+
+
 def write_down(stats):
     with open(SPENT, "a") as f:
-        f.write(f"{(stats['input_tokens'] * INPUT + stats['output_tokens'] * OUTPUT) / 1e6:.6f}\n")
+        f.write(f"{cost(stats):.6f}\n")
 
 
 async def _claude(lifecycle):
@@ -66,8 +72,9 @@ def connect(model, key, max_usd, url=None):
         options = await prepare(self, options)
         if spent() + ONE_CALL > max_usd:
             raise HomeAssistantError(f"the tests already spent {spent():.3f} USD and the limit is {max_usd} USD")
-        # "diagnostics" only asks Anthropic for a report about its cache, and Bedrock does not have it.
-        body = {k: v for k, v in options.json_data.items() if k != "diagnostics"}
+        # Bedrock does not have two fields of Claude. "diagnostics" only asks for a report about the cache, and
+        # "container" is empty, because the assistant does not run code.
+        body = {k: v for k, v in options.json_data.items() if k != "diagnostics" and (k, v) != ("container", None)}
         assert body["model"] == model, f"Home Assistant asked for {body['model']}"
         options.json_data = body | {"model": name}
         return options

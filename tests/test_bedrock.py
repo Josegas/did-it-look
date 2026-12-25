@@ -43,6 +43,17 @@ class Bedrock(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(os.environ["OPENAI_BASE_URL"], "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1")
         self.assertEqual(os.environ["ANTHROPIC_BASE_URL"], "https://bedrock-runtime.us-east-1.amazonaws.com/anthropic")
 
+    async def test_claude_leaves_without_the_fields_that_bedrock_rejects(self):
+        bedrock.connect("claude-haiku-5-5", "key", max_usd=1)
+        sent = await self.leave("claude-haiku-5-5", container=None, diagnostics={"previous_message_id": None}, max_tokens=3000)
+        self.assertEqual(sent, {"model": "global.anthropic.claude-haiku-5-5", "max_tokens": 3000})
+        self.assertIn("container", await self.leave("claude-haiku-5-5", container="abc"))  # a real one is not hidden
+
+    def test_what_comes_from_the_cache_costs_less(self):
+        call = {"input_tokens": 10000, "output_tokens": 1000}
+        self.assertAlmostEqual(bedrock.cost(call), 0.00175)
+        self.assertAlmostEqual(bedrock.cost(call | {"cached_input_tokens": 8000}), 0.00083)
+
     async def test_nothing_leaves_if_the_total_could_pass_the_limit(self):
         bedrock.connect("gpt-6-luna", "key", max_usd=0.02)
         sent = 0
