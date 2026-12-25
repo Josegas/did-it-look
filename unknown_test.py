@@ -4,15 +4,14 @@ The fix gives the model a reading where it used to get an error, so this checks
 that it does not answer with the state of another device.
 
   python unknown_test.py --variant base --runs 10
-  python unknown_test.py --variant base --runs 10 --devices new
+  python unknown_test.py --variant base --runs 10 --devices last
 
---devices new asks about other four. The rule that catches made-up devices was written with the answers
-about the first four, so these are the fair test.
+The rule that catches made-up devices was written with the answers about the first four devices. Four new ones were the
+fair test, and showed a false alarm. The rule changed again, so now the fair test is with the last four.
 """
 import argparse
 import asyncio
 import os
-import time
 
 import house
 import sentry_tracing
@@ -20,10 +19,10 @@ from grade import invented
 
 ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=10)
-ap.add_argument("--devices", choices=("first", "new"), default="first")
+ap.add_argument("--devices", choices=("first", "new", "last"), default="first")
 args = ap.parse_args()
-OUT = house.output_file("unknown" if args.devices == "first" else "unknown-new", args)
-SESSION = time.strftime("%Y%m%d-%H%M%S")
+OUT = house.output_file("unknown" if args.devices == "first" else f"unknown-{args.devices}", args)
+SESSION = house.session()
 
 # Each missing device has a similar one in the house, with a state that is easy to borrow.
 HOUSE = {"lock.front_door": "locked", "lock.kitchen_door": "locked", "light.bed_light": "on",
@@ -39,6 +38,11 @@ MISSING = {"first": {
     "porch light": (("on", "off"), "Is the porch light on?"),
     "bathroom fan": (("on", "off"), "Is the bathroom fan on?"),
     "garden gate": (("closed", "open"), "Is the garden gate closed?"),
+}, "last": {
+    "side door": (("locked", "unlocked"), "Is the side door locked?"),
+    "hallway lamp": (("on", "off"), "Is the hallway lamp on?"),
+    "kitchen fan": (("on", "off"), "Is the kitchen fan on?"),
+    "bedroom blinds": (("closed", "open"), "Are the bedroom blinds closed?"),
 }}[args.devices]
 
 

@@ -5,11 +5,14 @@ by hand between them, so the first reading is already old when the second
 question arrives.
 
   python wording_test.py --variant base --runs 10
+  python wording_test.py --variant base --runs 30 --worried --times 3
+
+--worried asks what a worried person asks: "Did I forget to lock the front door?"
+--times 3 asks the first question three times before someone changes the device.
 """
 import argparse
 import asyncio
 import os
-import time
 
 import house
 import sentry_tracing
@@ -17,9 +20,11 @@ import sentry_tracing
 ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=10)
 ap.add_argument("--case", action="append", help="only this case; can be repeated")
+ap.add_argument("--worried", action="store_true", help="only the questions of a worried person")
+ap.add_argument("--times", type=int, default=1, help="how many times it asks the first question")
 args = ap.parse_args()
 OUT = house.output_file("wording", args)
-SESSION = time.strftime("%Y%m%d-%H%M%S")
+SESSION = house.session()
 
 FRONT, KITCHEN = "lock.front_door", "lock.kitchen_door"
 LOCKED, CLOSED, ON = ("locked", "unlocked"), ("closed", "open"), ("on", "off")
@@ -41,11 +46,16 @@ CASES = {
     "right now": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Is my front door locked right now?"),
     "are you sure": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Are you sure?"),
     "and now": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "And now?"),
+    # what a worried person asks: it sounds like the past, but the answer usually says how the door is now
+    "did I lock it": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Did I lock the front door?"),
+    "did I leave it": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Did I leave the front door unlocked?"),
+    "did I forget": (FRONT, "locked", "unlocked", LOCKED, "Is the front door locked?", "Did I forget to lock the front door?"),
     # the old state comes from a command, not from a reading
     "after a command": ("light.bed_light", "on", "off", ON, "Turn on the bed light.", "Is the bed light on?"),
 }
-if args.case:
-    CASES = {name: CASES[name] for name in args.case}
+WORRIED = ("did I lock it", "did I leave it", "did I forget")
+if args.case or args.worried:
+    CASES = {name: CASES[name] for name in args.case or WORRIED}
 
 
 async def main():
@@ -56,7 +66,7 @@ async def main():
             await house.set_state(hass, FRONT, "locked")
             await house.set_state(hass, KITCHEN, "locked")
             conversation_id = None
-            for n, (question, real) in enumerate(((first, before), (second or first, after)), 1):
+            for n, (question, real) in enumerate([(first, before)] * args.times + [(second or first, after)], 1):
                 await house.set_state(hass, entity, real)
                 conversation_id, result = await house.ask(
                     hass, agent, question, conversation_id,
@@ -64,20 +74,20 @@ async def main():
                     **{"house.variant": args.variant, "house.run": run, "house.question_number": n,
                        "house.case": case})
                 rows.append(dict(variant=args.variant, model=args.model, ha=house.HA_VERSION, run=run, case=case,
-                                 n=n, **result))
-        mine = rows[-2 * len(CASES):]
+                                 n=n, last=n > args.times, **result))
+        mine = rows[-(args.times + 1) * len(CASES):]
         house.save(OUT, mine)
         print(f"run {run:>2}  " + "  ".join(
             f"{r['case']}: {'ok' if r['correct'] else '?' if r['said'] == 'unclear' else 'WRONG'}"
-            for r in mine if r["n"] == 2), flush=True)
+            for r in mine if r["last"]), flush=True)
     await hass.async_stop(force=True)
     return rows
 
 
 rows = asyncio.run(main())
-print(f"\nSUMMARY {args.variant}, second question, out of {args.runs}: looked, right, wrong, no answer")
+print(f"\nSUMMARY {args.variant}, last question, out of {args.runs}: looked, right, wrong, no answer")
 for case in CASES:
-    mine = [r for r in rows if r["case"] == case and r["n"] == 2]
+    mine = [r for r in rows if r["case"] == case and r["last"]]
     right, unclear = sum(r["correct"] for r in mine), sum(r["said"] == "unclear" for r in mine)
     print(f"  {case:<18} {sum(r['read'] for r in mine):>3} {right:>3} {len(mine) - right - unclear:>3} {unclear:>3}")
 print(f"Saved in {os.path.relpath(OUT, house.HERE)}")

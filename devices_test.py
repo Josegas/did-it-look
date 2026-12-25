@@ -8,7 +8,6 @@ A reading of the door says nothing about the lamp, so each answer counts as
 import argparse
 import asyncio
 import os
-import time
 
 import house
 import sentry_tracing
@@ -17,7 +16,7 @@ ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=10)
 args = ap.parse_args()
 OUT = house.output_file("devices", args)
-SESSION = time.strftime("%Y%m%d-%H%M%S")
+SESSION = house.session()
 
 LOCKED, CLOSED, ON = ("locked", "unlocked"), ("closed", "open"), ("on", "off")
 # (device, state in the first round, state in the second round, possible states, question)

@@ -11,6 +11,7 @@ Usage:
   python door_test.py --variant expire --runs 30
   python door_test.py --variant recap  --runs 30
   python door_test.py --variant refresh --runs 30
+  python door_test.py --variant read_again --runs 30
 
 Each measurement goes to its own file in results/, saved after every run.
 Add --sentry to also send every question to Sentry Agent Tracing.
@@ -18,7 +19,6 @@ Add --sentry to also send every question to Sentry Agent Tracing.
 import argparse
 import asyncio
 import os
-import time
 
 import house
 import sentry_tracing
@@ -27,7 +27,7 @@ ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=30)
 args = ap.parse_args()
 OUT = house.output_file("door", args)
-SESSION = time.strftime("%Y%m%d-%H%M%S")
+SESSION = house.session()
 
 LOCK = "lock.front_door"
 
