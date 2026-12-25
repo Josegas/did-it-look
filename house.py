@@ -31,11 +31,12 @@ sys.path.insert(0, COMPONENT)  # the tests use the same files that you install
 
 import bedrock
 import history_fix
+import read_again
 import refresh_fix
 import sentry_tracing
 from looked import said
 
-VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh")
+VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again")
 # The part of each integration that talks to the model
 ENTITY = {"ollama": "OllamaBaseLLMEntity", "openai_conversation": "OpenAIBaseLLMEntity", "anthropic": "AnthropicBaseLLMEntity"}
 OLLAMA = "http://127.0.0.1:11434"
@@ -61,6 +62,7 @@ DOOR = [
 tool_calls = []  # (name, arguments, worked) of every tool the agent uses; cleared before each question
 readings = []    # what the house answered to each reading; cleared before each question
 model_calls = []  # the tokens of every call to the model; cleared before each question
+every_trace = {}  # what Sentry gets with every question of this test
 
 
 def add_arguments(ap, runs):
@@ -101,6 +103,11 @@ def output_file(test, args, label=None):
     return path
 
 
+def session():
+    """Part of every conversation id in Sentry. Two tests can start in the same second."""
+    return f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+
+
 def save(path, rows):
     with open(path, "a") as f:
         f.writelines(json.dumps(r) + "\n" for r in rows)
@@ -129,7 +136,7 @@ async def ask(hass, agent, question, conversation_id, trace_id, states, real, co
     for record in (tool_calls, readings, model_calls):
         record.clear()
     started = time.monotonic()
-    with sentry_tracing.question(question, trace_id, **{"house.real_state": real}, **facts) as span:
+    with sentry_tracing.question(question, trace_id, **{"house.real_state": real}, **every_trace, **facts) as span:
         r = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
         seconds = round(time.monotonic() - started, 1)
         answer = r.response.speech.get("plain", {}).get("speech", "")
@@ -192,7 +199,7 @@ def _apply(variant, ai):
             "The data from previous turns could be outdated.\n"))
     elif variant in ("forget", "expire", "recap"):
         if ai != "ollama":
-            sys.exit(f"{variant} was only written for Ollama. Use base, prompt or refresh.")
+            sys.exit(f"{variant} was only written for Ollama. Use base, prompt or read_again.")
         fix, trim = getattr(history_fix, variant), ollama_entity.OllamaBaseLLMEntity._trim_history
 
         def trim_and_fix(self, history, max_messages):
@@ -200,10 +207,11 @@ def _apply(variant, ai):
             history.messages = fix(history.messages)
 
         ollama_entity.OllamaBaseLLMEntity._trim_history = trim_and_fix
-    elif variant == "refresh":
+    elif variant in ("refresh", "read_again"):
         agent = getattr(importlib.import_module(f"homeassistant.components.{ai}.entity"), ENTITY[ai])
-        agent._async_handle_chat_log = refresh_fix.wrap(agent._async_handle_chat_log)
-        ha_llm.GetLiveContextTool.async_call = refresh_fix.wrap_tool(ha_llm.GetLiveContextTool.async_call)
+        fix = refresh_fix if variant == "refresh" else read_again
+        agent._async_handle_chat_log = fix.wrap(agent._async_handle_chat_log)
+        ha_llm.GetLiveContextTool.async_call = read_again.wrap_tool(ha_llm.GetLiveContextTool.async_call)
 
 
 def _free_port():
@@ -248,6 +256,7 @@ async def start(args, yaml="", install=False, core="", files=None, port=None):
         if not dsn:
             sys.exit("Missing SENTRY_DSN. Add the line SENTRY_DSN=... to the .env file.")
         sentry_tracing.setup(dsn, environment="door-test", release=f"homeassistant@{HA_VERSION}")
+        every_trace["gen_ai.request.model"] = args.model
     paid = args.model in bedrock.MODELS
     if paid:
         atexit.register(lambda: print(f"Spent by all the tests until now: less than {bedrock.spent():.4f} USD"))

@@ -84,10 +84,10 @@ async def pretend_model():
 
     async def ollama(request):
         messages = (await request.json())["messages"]
-        if "basement" in messages[-1]["content"]:
+        question = [m["content"] for m in messages if m["role"] == "user"][-1]
+        if "basement" in question:
             return web.Response(status=500)
-        reply = answer([m["content"] for m in messages if m["role"] == "user"][-1],
-                       [m["content"] for m in messages if m["role"] == "tool"])
+        reply = answer(question, [m["content"] for m in messages if m["role"] == "tool"])
         message = {"role": "assistant", "content": ""} | (
             {"content": reply} if isinstance(reply, str) else {"tool_calls": [{"function": reply}]})
         return web.Response(content_type="application/x-ndjson", text=json.dumps({

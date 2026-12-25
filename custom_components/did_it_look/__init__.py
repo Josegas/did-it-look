@@ -20,7 +20,7 @@ from homeassistant.helpers.chat_session import async_get_chat_session
 from homeassistant.helpers.discovery import async_load_platform
 from homeassistant.helpers.start import async_at_started
 
-from . import looked, refresh_fix, sentry_tracing
+from . import looked, read_again, sentry_tracing
 
 DOMAIN = "did_it_look"
 EVENT_ANSWER = "did_it_look_answer"
@@ -39,7 +39,7 @@ async def async_setup(hass, config):
     llm.APIInstance.async_call_tool = _keep_results(llm.APIInstance.async_call_tool)
     conversation.ConversationEntity.async_process = _watch(conversation.ConversationEntity.async_process, options)
     if options["read_again"]:
-        ha_llm.GetLiveContextTool.async_call = refresh_fix.wrap_tool(ha_llm.GetLiveContextTool.async_call)
+        ha_llm.GetLiveContextTool.async_call = read_again.wrap_tool(ha_llm.GetLiveContextTool.async_call)
     if options["sentry_dsn"]:
         async def start_sentry(hass):  # when every AI library is already loaded
             await hass.async_add_executor_job(functools.partial(
@@ -71,7 +71,7 @@ def _watch(async_process, options):
             return await async_process(self, user_input)
         if options["read_again"] and ai not in fixed:
             fixed.add(ai)
-            ai._async_handle_chat_log = refresh_fix.wrap(ai._async_handle_chat_log)
+            ai._async_handle_chat_log = read_again.wrap(ai._async_handle_chat_log)
         with async_get_chat_session(self.hass, user_input.conversation_id, context=user_input.context) as session:
             user_input = dataclasses.replace(user_input, conversation_id=session.conversation_id)
             results = []
