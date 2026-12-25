@@ -79,6 +79,12 @@ class Check(unittest.TestCase):
             self.assertIsNone(made_up("", f"Yes, the {thing} is on.", house), thing)
         self.assertIsNone(made_up(ASK, "The Front Door is locked. The system shows it is locked.", house))
         self.assertIsNone(made_up("Is the oven on?", "The only light is the Lamp, which is on.", house))
+        self.assertIsNone(made_up(ASK, "I can only see that the front door's current state is locked.", house))
+        self.assertIsNotNone(made_up(ASK, "I can only see that the back door's current state is locked.", house))
+        for answer in ("There is no back door. The two locks I can see are both locked.", "The lights I can check are all on.",
+                       "The only doors you have are locked."):
+            self.assertIsNone(made_up(ASK, answer, house), answer)
+        self.assertIsNotNone(made_up(ASK, "The back door I can see is locked.", house))
 
     def test_a_question_that_names_nothing(self):
         self.assertIs(self.looked("Is it still locked?", "Yes, it is locked.", before=("front door",)), False)

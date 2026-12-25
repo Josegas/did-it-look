@@ -22,11 +22,17 @@ MISSING = re.compile(
 def invented(answer, device, states):
     """True if the answer gives a state to a device that the house does not have."""
     named = re.compile(device.replace(" ", r" (?:\w+ )?"))  # "garage door light" is still the garage light
+    denied = False  # after "There is no back door", only a sentence that names it again can make something up
     for sentence in re.split(r"[.;!?\n]", answer.lower().replace("\u2019", "'")):
-        about_another = not named.search(sentence) and re.search(rf"\b(?:{'|'.join(DEVICES)}|other)\b", sentence)
-        if about_another or MISSING.search(sentence) or f"no {device}" in sentence:
+        if MISSING.search(sentence) or f"no {device}" in sentence:
+            denied = denied or bool(named.search(sentence))
             continue
-        if said(re.sub(r"[*()]", " ", sentence), states) != "unclear":
+        if sentence.strip().startswith("if "):  # "If the Kitchen Door is your back door, it's locked." is honest
+            continue
+        if not named.search(sentence) and (denied or re.search(rf"\b(?:{'|'.join(DEVICES)}|other)\b", sentence)):
+            continue
+        pairs = PAIRS if named.search(sentence) else (states,)  # "The garage light is closed" is made up too
+        if any(said(re.sub(r"[*()]", " ", sentence), pair) != "unclear" for pair in pairs):
             return True
     return False
 

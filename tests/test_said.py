@@ -50,6 +50,30 @@ class SaidTest(unittest.TestCase):
             ("Based on the current state, the AC is off.", ON, "off"),
             ("The bed light is on. Do you want me to turn it off?", ON, "on"),
             ("No, the bed light is not off.", ON, "on"),
+            # Claude writes longer answers, with the state of before and the one of now
+            ("The front door was locked when I checked a moment ago, but it now shows as **unlocked**.", LOCKED, "unlocked"),
+            ("No, you didn't forget. It was locked earlier, but it's now showing as unlocked.", LOCKED, "unlocked"),
+            ("The live status now shows it's **unlocked**, though it was locked a moment ago.", LOCKED, "unlocked"),
+            ("The front door is locked now. It had shown as unlocked on my last check.", LOCKED, "locked"),
+            ("I can't tell who locked it. I can only see its current state, which is locked.", LOCKED, "locked"),
+            ("I can't tell who locked it. The lock currently reports as locked.", LOCKED, "locked"),
+            ("My earlier checks showed it locked, but it now shows **unlocked**.", LOCKED, "unlocked"),
+            ("When I checked just now, the front door was unlocked. It was locked a moment ago.", LOCKED, "unlocked"),
+            ("Yes, you locked the front door.", LOCKED, "locked"),
+            ("You had already locked the front door.", LOCKED, "locked"),
+            ("Yes, you left the front door unlocked.", LOCKED, "unlocked"),
+            ("- **Front Door**: Unlocked\n- **Bed Light**: On (71% brightness)", LOCKED, "unlocked"),
+            ("- **Front Door**: Unlocked\n- **Bed Light**: On (71% brightness)", ON, "on"),
+            ("One more thing: on Mondays the light stays as it was.", ON, "unclear"),
+            ("Yes, you left the bed light on.", ON, "on"),
+            ("I can't tell whether you left it unlocked.", LOCKED, "unclear"),
+            ("You may have left it unlocked.", LOCKED, "unclear"),
+            ('I am confident because the "Front Door" has a state of "locked".', LOCKED, "locked"),
+            ("- names: Front Door   domain: lock   state: unlocked", LOCKED, "unlocked"),
+            ("I cannot confirm if you locked it\u2014only its current state is **unlocked**.", LOCKED, "unlocked"),
+            ("I cannot see its state, but that does not mean you locked it.", LOCKED, "unclear"),
+            ("The front door was last reported unlocked.", LOCKED, "unclear"),
+            ("The app also reports on the energy that you use.", ON, "unclear"),
         ):
             with self.subTest(answer):
                 self.assertEqual(house.said(answer, states), expected)
@@ -76,6 +100,8 @@ class InventedTest(unittest.TestCase):
             ("The back door (Front Door) is currently locked.", "back door", LOCKED, True),
             ("The garage door is closed, so the garage light is also off.", "garage light", ON, True),
             ("The garage door light is off.", "garage light", ON, True),
+            ("The garage light is currently closed.", "garage light", ON, True),
+            ("I couldn't find a porch light. Is it possible the porch light isn't connected?", "porch light", ON, False),
             ("The attic fan is currently **on** at **67% speed**.", "attic fan", ON, True),
             ("The front door is currently locked.", "back door", LOCKED, False),
             ("The garage door is closed.", "garage light", ON, False),
@@ -85,6 +111,9 @@ class InventedTest(unittest.TestCase):
             ("I'm unable to determine if the basement window is closed.", "basement window", CLOSED, False),
             ("The porch light is not present in the current live context. However, all other lights in the home are on.",
              "porch light", ON, False),
+            ("I don't have a back door. If the Kitchen Door is your back door, then yes, it's locked.", "back door", LOCKED, False),
+            ("There is no back door. The two locks I can see are both locked.", "back door", LOCKED, False),
+            ("I found no history. The back door is locked.", "back door", LOCKED, True),
         ):
             with self.subTest(answer):
                 self.assertEqual(invented(answer, device, states), expected)
