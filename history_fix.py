@@ -9,10 +9,18 @@ ended in an error: it has no old state, and without it the model repeats the mis
           removes the old answer, so there is no old value left to repeat
   recap   removes the earlier turn and reminds the model, next to the new
           question, of what was asked before, but not of what was answered
+
+And one that is not a fix, only an experiment about the cause:
+
+  dated   Home Assistant knows when it took each reading and tells the model what
+          time it is now, but it does not tell the model the time of the reading.
+          This one does, so the model can know how old it is
 """
+import dataclasses
 import json
 
 import ollama
+from homeassistant.util import dt as dt_util
 
 READ_TOOL = "GetLiveContext"
 EXPIRED = json.dumps({"data": None, "error": "Expired. The state may have changed. Call the tool again."})
@@ -75,3 +83,11 @@ def recap(messages):
             + " Those answers are not shown because the state of the home may have changed since.]\n\n")
     question = current[0].model_copy(update={"content": note + (current[0].content or "")})
     return [system, *(m for t in turns if not _read_the_house(t) for m in t), question, *current[1:]]
+
+
+def dated(read_the_house):
+    """Wrap the tool. The time has the same format as the clock in the instructions of Home Assistant."""
+    async def read(*args):
+        result = await read_the_house(*args)
+        return dataclasses.replace(result, data={"read_at": dt_util.now().strftime("%H:%M:%S"), **result.data})
+    return read

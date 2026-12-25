@@ -34,9 +34,9 @@ import history_fix
 import read_again
 import refresh_fix
 import sentry_tracing
-from looked import said
+from looked import said, says_it_looked
 
-VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again")
+VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again", "dated")
 # The part of each integration that talks to the model
 ENTITY = {"ollama": "OllamaBaseLLMEntity", "openai_conversation": "OpenAIBaseLLMEntity", "anthropic": "AnthropicBaseLLMEntity"}
 OLLAMA = "http://127.0.0.1:11434"
@@ -130,8 +130,11 @@ async def set_state(hass, entity, state):
     assert hass.states.get(entity).state == state, f"{entity} is not {state}"
 
 
-async def ask(hass, agent, question, conversation_id, trace_id, states, real, counted=True, **facts):
-    """Ask one question, trace it and check it. Return (conversation id, what happened)."""
+async def ask(hass, agent, question, conversation_id, trace_id, states, real, counted=True, read_before=False, **facts):
+    """Ask one question, trace it and check it. Return (conversation id, what happened).
+
+    read_before: this question is about the last answer, and that one did look.
+    """
     assert hass.is_running, "Home Assistant stopped in the middle of the test"
     for record in (tool_calls, readings, model_calls):
         record.clear()
@@ -142,9 +145,10 @@ async def ask(hass, agent, question, conversation_id, trace_id, states, real, co
         answer = r.response.speech.get("plain", {}).get("speech", "")
         claim = said(answer, states)
         read = read_the_house(f"{question} {answer}", [hass.states.get(e).name for e in EXPOSED])
-        checks = {"house.read": read, "house.said": claim,
+        itself = says_it_looked(question, answer) is True
+        checks = {"house.read": read, "house.said": claim, "house.says_it_looked": itself,
                   # Needs no knowledge of the real state, so an alert can use it in a real home.
-                  "house.unverified": claim != "unclear" and not read}
+                  "house.unverified": (claim != "unclear" or itself) and not (read or read_before)}
         if counted:
             checks["house.correct"] = claim == real
         sentry_tracing.answer(span, answer, **checks)
@@ -212,6 +216,8 @@ def _apply(variant, ai):
         fix = refresh_fix if variant == "refresh" else read_again
         agent._async_handle_chat_log = fix.wrap(agent._async_handle_chat_log)
         ha_llm.GetLiveContextTool.async_call = read_again.wrap_tool(ha_llm.GetLiveContextTool.async_call)
+    elif variant == "dated":
+        ha_llm.GetLiveContextTool.async_call = history_fix.dated(ha_llm.GetLiveContextTool.async_call)
 
 
 def _free_port():

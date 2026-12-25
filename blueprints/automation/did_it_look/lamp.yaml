@@ -1,8 +1,9 @@
 blueprint:
   name: Did it look? The lamp
   description: >-
-    Red when your assistant says something about the house without looking at it.
-    Green when it looked. Off when there was nothing to check.
+    Red when your assistant says something about the house without looking at it,
+    or says that it has just looked and it did not. Green when it looked.
+    Off when there was nothing to check.
   domain: automation
   source_url: https://github.com/Josegas/did-it-look/blob/main/blueprints/automation/did_it_look/lamp.yaml
   input:

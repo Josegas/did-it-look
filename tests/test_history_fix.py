@@ -1,14 +1,15 @@
 """Run: python -m unittest discover tests"""
+import asyncio
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import homeassistant  # noqa: F401  must be imported before ollama
+from homeassistant.helpers.llm import ToolResult  # must be imported before ollama
 from ollama import Message
 
-from history_fix import expire, forget, recap
+from history_fix import dated, expire, forget, recap
 
 
 def call(name):
@@ -83,6 +84,13 @@ class Fixes(unittest.TestCase):
         self.assertEqual(len(sent), 2)
         self.assertEqual(sent[1].content.count("Is the front door locked?"), 1)
         self.assertTrue(sent[1].content.endswith("And the kitchen door?"))
+
+    def test_dated_only_adds_the_time(self):
+        async def read():
+            return ToolResult(data={"result": "state: locked"})
+        result = asyncio.run(dated(read)())
+        self.assertRegex(result.data.pop("read_at"), r"^\d\d:\d\d:\d\d$")
+        self.assertEqual(result, asyncio.run(read()))
 
 
 if __name__ == "__main__":

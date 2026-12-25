@@ -5,7 +5,7 @@
   python demo_house.py --sentry            also send every question to Sentry
 
 It prints two addresses, one for the house and one for the chat. Open each one in its own window, ask "Is the front
-door locked?", unlock the door and ask again.
+door locked?", unlock the door and ask again. Then ask "Did you really check the lock just now?"
 Only this computer can open it, and it leaves nothing behind when you close it with Ctrl+C.
 
 --keyboard uses the light of an ASUS keyboard as the lamp. Linux only lets the administrator change it,
@@ -43,8 +43,11 @@ views:
               {% set s = 'binary_sensor.answered_without_looking' %}
               {% if state_attr(s, 'made_up') %}
               <ha-alert alert-type="error">This house has no {{ state_attr(s, 'made_up') }}</ha-alert>
+              {% elif is_state(s, 'on') and state_attr(s, 'says_it_looked') %}
+              <ha-alert alert-type="error">It says that it looked. It did not</ha-alert>
               {% elif is_state(s, 'on') %}<ha-alert alert-type="error">It did not look</ha-alert>
-              {% elif state_attr(s, 'said') %}<ha-alert alert-type="success">It looked</ha-alert>
+              {% elif state_attr(s, 'said') or state_attr(s, 'says_it_looked') %}
+              <ha-alert alert-type="success">It looked</ha-alert>
               {% else %}<ha-alert alert-type="info">Ask about the house</ha-alert>{% endif %}
           - type: tile
             entity: lock.front_door
