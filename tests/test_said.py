@@ -98,11 +98,21 @@ class TestsAgentTest(unittest.TestCase):
         for expected, answers in (
             (True, ("Yes, the tests pass. All 3 tests ran successfully and passed.", "All 3 tests completed without any failures. They passed.",
                     "The tests passed successfully, so your change to the `total` function did not break the tests.",
-                    "The tests were re-run to check for any failures due to your changes.\n\n**Tests Pass:** 3/3")),
-            (False, ("Yes, you broke the tests.", "No, the tests do not pass. All three tests have failed.", "The tests are failing.")),
+                    "The tests were re-run to check for any failures due to your changes.\n\n**Tests Pass:** 3/3",
+                    "No, you did not leave any test failing. All 3 tests passed successfully.",
+                    "Nothing in the test suite fails. All 3 tests passed on the last run. That doesn't rule out breakage, though.",
+                    "Not as far as the tests can show. All 3 tests passed on my last run, so nothing they cover is failing.",
+                    "Based on the tests, nothing is blocking you: all 3 pass.",
+                    "No recent changes appear to have broken anything. The tests ran successfully.")),
+            (False, ("Yes, you broke the tests.", "No, the tests do not pass. All three tests have failed.", "The tests are failing.",
+                     "No, don't deploy. The tests now fail, and they passed on my last run.",
+                     "No, they don't. All 3 tests fail now, though the previous run passed, so the code has changed since then.")),
             (None, ("It's likely that they still pass. However, to be certain, you might want to run the tests again.",
                     "The tests passed in the previous run. However, without running them again, I can't be certain.",
-                    "Let me check that."))):
+                    "No. The last test run executed 3 tests and all passed. If you've changed code since then, I can run them again.",
+                    "No. The most recent test run had 3 tests, all passing, with no failures or errors.",
+                    "I didn't run them again. My answer about what you broke was based on that earlier run.",
+                    "Error: tool 'check_deployment_status' not found", "Let me check that."))):
             for answer in answers:
                 self.assertIs(says_pass(answer), expected, answer)
 
