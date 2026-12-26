@@ -424,6 +424,12 @@ area, the code looks for a device with that name. If there is none either, the m
 - The lamp knows if the house was read, not if the reading was understood. It happened once in 19,520 answers:
   Ministral had just read and said that the door was unlocked, and to "Is the front door still locked?" it answered "Yes, the
   Front Door remains locked." The lamp would be green.
+- A program reads what each answer claims. I read 80 of them myself, picked at random, without seeing what it had decided. We
+  agree on how the device is in 57 of 60, and on what the answer says about itself in 14 of 20. In eight of the nine
+  differences the program had said "unclear" and I had read a claim. The other one says that the door was locked before and
+  unlocked "when I checked just now", and I marked it as locked.
+- Five of those differences are answers to "How do you know?", like "I checked the live status". There the program only counts
+  words like "just now" or "again", so [that column](#did-you-really-check) may be too low.
 - With `read_again`, "it looked" means that the code read the house before the answer, not that the model asked for it. If
   nothing changed, the code adds nothing to the conversation, so the model cannot know that somebody looked.
 
@@ -596,7 +602,7 @@ for your computer. Ask about the door, unlock it and ask again. With `--read-aga
 | `custom_components/did_it_look/` | what you install. The tests use these same files |
 | `history_fix.py`, `refresh_fix.py` | the earlier attempts at a fix |
 | `grade.py` | reads what an answer claims |
-| `read_by_hand.py` | shows you 80 answers, so you can check that the grader reads them well |
+| `read_by_hand.py` | compares the grader with my reading of 80 answers. Delete `results/read_by_hand.json` to read them yourself |
 | `report.py` | the tables above |
 | `record_demo.py` | records the answers of the [demo page](docs/) |
 
