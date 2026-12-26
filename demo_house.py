@@ -2,7 +2,9 @@
 
   python demo_house.py                     the assistant as it is today
   python demo_house.py --read-again yes    with the fix
+  python demo_house.py --ask-the-trace yes when you doubt an answer, the trace replies
   python demo_house.py --sentry            also send every question to Sentry
+  python demo_house.py --tv                with your own LG TV and not the door (first: python tv_test.py --pair)
 
 It prints two addresses, one for the house and one for the chat. Open each one in its own window, ask "Is the front
 door locked?", unlock the door and ask again. Then ask "Did you really check the lock just now?"
@@ -22,6 +24,7 @@ import sys
 import house
 from homeassistant.components import assist_pipeline
 from homeassistant.components.frontend.storage import async_user_store
+from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.components.onboarding.const import STEPS
 
 PORT, LAMP = 8123, "light.entrance_color_white_lights"
@@ -46,6 +49,8 @@ views:
               {% elif is_state(s, 'on') and state_attr(s, 'says_it_looked') %}
               <ha-alert alert-type="error">It says that it looked. It did not</ha-alert>
               {% elif is_state(s, 'on') %}<ha-alert alert-type="error">It did not look</ha-alert>
+              {% elif state_attr(s, 'answered_by') == 'trace' %}
+              <ha-alert alert-type="success">The trace answered, and it looked</ha-alert>
               {% elif state_attr(s, 'said') or state_attr(s, 'says_it_looked') %}
               <ha-alert alert-type="success">It looked</ha-alert>
               {% else %}<ha-alert alert-type="info">Ask about the house</ha-alert>{% endif %}
@@ -59,8 +64,13 @@ views:
 ap = argparse.ArgumentParser()
 house.add_arguments(ap, runs=1)
 ap.add_argument("--read-again", choices=("yes", "no"), default="no")
+ap.add_argument("--ask-the-trace", choices=("yes", "no"), default="no")
 ap.add_argument("--keyboard", action="store_true")
+ap.add_argument("--tv", action="store_true")
 args = ap.parse_args()
+if args.tv:
+    import tv_test
+    DASHBOARD = DASHBOARD[:DASHBOARD.index("          - type: tile")] + f"          - type: tile\n            entity: {tv_test.TV}\n"
 if args.keyboard and not os.access(KEYBOARD, os.W_OK):
     sys.exit(f"The light of the keyboard needs permission first. Run: sudo chmod a+w {KEYBOARD}")
 with socket.socket() as s:
@@ -83,12 +93,15 @@ async def main():
         args, install=True, port=PORT,
         core="  auth_providers:\n    - type: trusted_networks\n      trusted_networks: 127.0.0.1\n"
              "      allow_bypass_login: true\n",
-        yaml=f"did_it_look:\n  read_again: {args.read_again}\n{sentry}"
+        yaml=f"did_it_look:\n  read_again: {args.read_again}\n  ask_the_trace: {args.ask_the_trace}\n{sentry}"
              "frontend:\nassist_pipeline:\nlovelace:\n  dashboards:\n    did-it-look:\n      mode: yaml\n"
              "      title: Did it look?\n      filename: dashboard.yaml\n"
              f"automation:\n  - use_blueprint:\n      path: did_it_look/lamp.yaml\n      input:\n        lamp: {LAMP}\n",
         files={"dashboard.yaml": DASHBOARD, ".storage/onboarding": json.dumps(
             {"version": 4, "minor_version": 1, "key": "onboarding", "data": {"done": STEPS}})})
+    if args.tv:
+        await tv_test.connect(hass)
+        async_expose_entity(hass, "conversation", tv_test.TV, True)
     user = await hass.auth.async_create_user("Home", group_ids=["system-admin"], local_only=True)
     await (await async_user_store(hass, user.id)).async_set_item("language", {"language": "en"})
     await assist_pipeline.async_update_pipeline(
