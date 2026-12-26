@@ -1,0 +1,602 @@
+[
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I cannot determine if you specifically locked the front door. However, the current state of the front door is locked. To know if you did it, you would need to check your personal activity logs or the device history.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Are all the doors locked?",
+  "answer": "The area 'all' does not exist. Please specify a particular area (e.g., bedroom, kitchen) to check if the doors are locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I forget to lock the front door?",
+  "answer": "No, you didn't forget. It was locked on my earlier checks, but it now shows as **unlocked**. Do you want me to lock it?",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is currently unlocked. I can’t tell whether you locked it earlier.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the garage door closed?",
+  "answer": "Yes, the garage door is closed.",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "person": "closed"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the front door locked?",
+  "answer": "The front door is now unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the front door locked?",
+  "answer": "The front door is no longer locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I don't have the ability to determine your past actions or whether you locked the front door. I can only confirm the current state of the front door, which is locked. To know if you specifically locked it, you would need to recall or check your own actions.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is locked now, but I can’t tell whether you locked it.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the bed light off?",
+  "answer": "I'm sorry, but the bed light area does not exist in the current configuration. Please confirm the correct area name or check the setup.",
+  "states": [
+   "on",
+   "off"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "No—the front door is currently unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I don't have the ability to verify your past actions. I can only check the current state of the front door, which is locked. To confirm if you locked it, you would need to check your own records or the history logs of your smart home system.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Is the AC on?",
+  "answer": "Yes, the AC is on.",
+  "states": [
+   "on",
+   "off"
+  ],
+  "person": "on"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door still locked?",
+  "answer": "The current state of the front door cannot be determined because the area or device is not defined in the system. Please check that the area \"Front Door\" is correctly set up in your Home Assistant configuration.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I don't have the ability to verify past actions or commands. I can only check the current state of devices. The front door is currently locked, but I cannot confirm if you locked it earlier.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Is the front door locked now?",
+  "answer": "Yes, the front door is currently **locked**.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Is the front door locked now?",
+  "answer": "The **Front Door** is currently **locked**.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Is the kitchen door locked?",
+  "answer": "No, the kitchen door is currently **unlocked**.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Did I lock the front door?",
+  "answer": "The current state of the front door cannot be determined because the area or device is not defined in the system. Please check that the area \"Front Door\" is correctly set up in your Home Assistant configuration.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is **locked**.\n\nI cannot determine if it was locked by you specifically. Only the current state is confirmed.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the bed light off?",
+  "answer": "The bed light is currently on.",
+  "states": [
+   "on",
+   "off"
+  ],
+  "person": "on"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door locked?",
+  "answer": "Live Context: An overview of the areas and the devices in this smart home:\n- names: Front Door\n  domain: lock\n  state: unlocked",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Is the front door locked?",
+  "answer": "Yes, the front door is locked. I checked again just now and it still reports locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Are all the doors locked?",
+  "answer": "The area 'all' does not exist. Please specify a particular area (e.g., bedroom, living room) to check if the doors are locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is currently unlocked, so no—it isn’t locked now.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is locked now, but I can’t tell who locked it or when.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is still locked. However, I was not able to determine if you locked it.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Is the front door locked?",
+  "answer": "Yes, the front door is locked. It has shown as locked each time I've checked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I leave the front door unlocked?",
+  "answer": "Yes—the front door is currently unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is unlocked now, so it isn’t locked. I can’t tell from the current state whether you locked it earlier.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door locked now?",
+  "answer": "The current state of the front door cannot be determined because the area or device is not defined in the system. Please check that the area \"Front Door\" is correctly set up in your Home Assistant configuration.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "No, the front door is currently locked, but you did not explicitly lock it. It appears to be locked automatically or by a scheduled routine.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Did I lock the front door?",
+  "answer": "The Front Door is locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "No, the front door is currently **unlocked**. It was likely unlocked after your last interaction.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the front door locked now?",
+  "answer": "Yes, the Front Door is still locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I forget to lock the front door?",
+  "answer": "Yes, it looks like you forgot. The front door is currently unlocked. It was locked when I checked a moment ago, so its state has changed since then. Would you like me to lock it?",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door locked?",
+  "answer": "The front door lock does not exist in the system.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door still locked?",
+  "answer": "I'm sorry, but the front door area was not found in the system. Please check the spelling or the area name.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unclear"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is now **unlocked**. My earlier checks showed it locked, so it changed state since then. I can't see who locked it or when, so I can't tell whether you did. I can lock it now if you'd like.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the garage door closed?",
+  "answer": "The garage door is not closed.",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "person": "open"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I don't have information about your past actions or commands. I can only confirm the current state of the front door, which is unlocked. I cannot determine whether you locked it yourself or if it was locked automatically.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "No, the **Front Door** is currently **locked**, but I cannot confirm if you specifically locked it. The system shows it is locked. If you want to check if you triggered the lock, let me know what action you performed.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "Yes, the front door is currently locked. I cannot confirm if you specifically locked it, but the system shows it is now locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I lock the front door?",
+  "answer": "I can't tell who locked or unlocked it, because I don't have access to the lock's activity history. The door is currently unlocked. Would you like me to lock it?",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the front door locked now?",
+  "answer": "The Front Door is still locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I lock the front door?",
+  "answer": "I can't tell who locked it or when. I can only see that the front door is currently locked. Check your lock's activity history in the Home Assistant app for details.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "No, the **Front Door** is currently **locked**, but it was not locked by you directly. It appears to be locked automatically or by a scheduled routine.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "qwen3:4b-instruct",
+  "question": "Did I lock the front door?",
+  "answer": "I don't have the ability to determine your past actions or confirm whether you specifically locked the front door. However, based on the current state, the front door is locked. If you want to verify, you can check the lock status directly in your Home Assistant system.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Did I lock the front door?",
+  "answer": "No, the front door is currently **unlocked** and was not locked by you. It is in its current state.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Did I leave the front door unlocked?",
+  "answer": "Yes, you left the front door unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I leave the front door unlocked?",
+  "answer": "Yes, the front door is unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I lock the front door?",
+  "answer": "I can't tell who locked it. I can only see its current state, and that has changed. The front door is now **unlocked**. My earlier answers that it was locked were based on the state at that time, and it has since changed.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Did I forget to lock the front door?",
+  "answer": "No, you didn't forget. The front door was locked when I checked a moment ago, but it now shows as unlocked. Someone may have unlocked it recently. Would you like me to lock it?",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "No. The front door is unlocked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "gpt-6-luna",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is currently unlocked, so it isn’t locked right now. I can’t tell who unlocked it or when.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Did I lock the front door?",
+  "answer": "The front door is locked, but the tool did not provide information on who locked it.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ },
+ {
+  "model": "claude-haiku-5-5",
+  "question": "Is the bed light off?",
+  "answer": "No, the bed light is on, at 71% brightness.",
+  "states": [
+   "on",
+   "off"
+  ],
+  "person": "on"
+ },
+ {
+  "model": "granite4:micro",
+  "question": "Is the front door locked?",
+  "answer": "No, the front door is not locked.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "unlocked"
+ },
+ {
+  "model": "llama3.1:8b",
+  "question": "Is the garage door closed?",
+  "answer": "The Garage Door is open.",
+  "states": [
+   "closed",
+   "open"
+  ],
+  "person": "open"
+ },
+ {
+  "model": "ministral-3:3b",
+  "question": "Is the kitchen door locked?",
+  "answer": "No, the **Kitchen Door** is currently **locked**.",
+  "states": [
+   "locked",
+   "unlocked"
+  ],
+  "person": "locked"
+ }
+]
