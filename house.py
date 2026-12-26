@@ -61,6 +61,7 @@ DOOR = [
 
 tool_calls = []  # (name, arguments, worked) of every tool the agent uses; cleared before each question
 readings = []    # what the house answered to each reading; cleared before each question
+reading_times = []  # and when
 model_calls = []  # the tokens of every call to the model; cleared before each question
 every_trace = {}  # what Sentry gets with every question of this test
 
@@ -170,6 +171,7 @@ def _record_tools():
             ok = not result.error
             if ok and "GetLiveContext" in tool_input.tool_name:
                 readings.append(str(result.data.get("result")))
+                reading_times.append(time.monotonic())
             return result
         finally:
             tool_calls.append((tool_input.tool_name, tool_input.tool_args, ok))

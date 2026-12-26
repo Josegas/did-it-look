@@ -40,7 +40,7 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = ("code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
+                test = ("trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
                         "worried" if row.get("case", "").startswith("did I") else "wording" if "case" in row else
                         "devices" if "device" in row else "door" if "missing" not in row else
                         os.path.basename(path).split("_")[0])  # "unknown", "unknown-new" or "unknown-last"
@@ -48,6 +48,8 @@ def load():
                     row.setdefault("variant", "base")
                 if test == "installed":
                     row["variant"] = f"{row['integration']}, `read_again: {row['read_again']}`"
+                if test == "trace":
+                    row["variant"] = "read_again" if row["read_again"] == "yes" else "base"
                 tests[test][row["model"], row["variant"]].append(row)
     return tests
 
@@ -224,6 +226,28 @@ def interrogation(groups):
                 tokens, seconds = map(statistics.median, zip(*kinds[kind]))
                 lines.append((model, name, len(kinds[kind]), f"{tokens:.0f}", f"{seconds:.1f} s"))
     table(("Model", "The answer", "Times", "Tokens that it wrote", "Time"), lines)
+
+
+def false_about_itself(rows):
+    """[says that it looked and it did not, says that it did not look and it did, all the times] of an assistant today."""
+    asked = [r for r in rows if r["step"] == "asked" and not r["unchanged"]]
+    return [sum(about_itself(r) == "yes" and not r["about_read"] for r in asked),
+            sum(about_itself(r) == "no" and r["about_read"] for r in asked), len(asked)]
+
+
+def trace(groups, asked):
+    """The same kind of doubt, for the assistant and for the trace."""
+    print("## When you doubt an answer: what the assistant says about itself, and what the trace says\n")
+    table(("Who answers", "Times", "Says that it looked, and it had not", "Says that it did not look, and it had"),
+          [(f"{model}, today", total, yes, no) for (model, variant), rows in ordered(asked) if variant == "base"
+           for yes, no, total in [false_about_itself(rows)]])
+    print("The trace, checked against the record of the test\n")
+    table(("Conversations with", "Variant", "Times", "Nobody had looked", "The trace answered", "Right about who looked",
+           "Right about when", "Right about the state", "Right about mistakes", "Median time"),
+          [(model, f"`{variant}`", len(rows), sum(not r["read"] for r in rows), of(rows, lambda r: r["by_the_trace"]),
+            of(rows, lambda r: r["right_about_looking"]),
+            of(rows, lambda r: r["right_about_age"]), of(rows, lambda r: r["right_about_state"]), of(rows, lambda r: r["right_about_mistakes"]),
+            f"{statistics.median(r['ms'] for r in rows):.0f} ms") for (model, variant), rows in ordered(groups)])
 
 
 def code(groups):
@@ -443,6 +467,7 @@ if __name__ == "__main__":
                        ("installed", installed)):
         if found[test]:
             show(found[test])
+    trace(found["trace"], found["interrogation"])
     alert(found)
     recorded()
     if "--page" in sys.argv:
