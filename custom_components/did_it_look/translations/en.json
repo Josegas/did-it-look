@@ -6,11 +6,13 @@
         "description": "It checks every answer of your AI assistants, and it tells you when they talk about your house without looking at it.",
         "data": {
           "read_again": "Read the house again before each answer",
+          "ask_the_trace": "When you doubt an answer, the trace replies",
           "sentry_dsn": "Sentry DSN",
           "send_text": "Send the words to Sentry too"
         },
         "data_description": {
           "read_again": "This is the fix. Without it, you only know when the assistant did not look.",
+          "ask_the_trace": "Ask \"Did you really check?\" and you hear what was read and when, not what the assistant says about itself.",
           "sentry_dsn": "Optional. With the DSN of your Sentry project you can see the steps, the time and the tokens of every answer.",
           "send_text": "The questions, the answers and what was read. Without it, Sentry gets the steps but no words."
         }
@@ -30,11 +32,13 @@
         "title": "Did it look?",
         "data": {
           "read_again": "Read the house again before each answer",
+          "ask_the_trace": "When you doubt an answer, the trace replies",
           "sentry_dsn": "Sentry DSN",
           "send_text": "Send the words to Sentry too"
         },
         "data_description": {
           "read_again": "This is the fix. Without it, you only know when the assistant did not look.",
+          "ask_the_trace": "Ask \"Did you really check?\" and you hear what was read and when, not what the assistant says about itself.",
           "sentry_dsn": "Optional. With the DSN of your Sentry project you can see the steps, the time and the tokens of every answer.",
           "send_text": "The questions, the answers and what was read. Without it, Sentry gets the steps but no words."
         }

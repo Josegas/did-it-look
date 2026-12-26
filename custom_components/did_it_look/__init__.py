@@ -2,37 +2,44 @@
 
 It works with any AI integration that uses Home Assistant's chat log. After every answer it fires the
 event did_it_look_answer, which can turn on a lamp. It can also send the steps to Sentry, and read the
-house again before each answer, so there is nothing old to repeat.
+house again before each answer, so there is nothing old to repeat. And when you doubt an answer, the trace
+replies and not the assistant.
 """
+import asyncio
 import contextlib
 import contextvars
 import dataclasses
 import functools
 import logging
+import time
 
 import probatio
 
 from homeassistant.components import conversation
+from homeassistant.components.conversation.chat_log import AssistantContent, async_get_chat_log
 from homeassistant.components.homeassistant import llm as ha_llm
 from homeassistant.const import Platform, __version__ as HA_VERSION
-from homeassistant.helpers import config_validation as cv, llm
+from homeassistant.helpers import config_validation as cv, intent, llm
 from homeassistant.helpers.chat_session import async_get_chat_session
 from homeassistant.helpers.discovery import async_load_platform
 from homeassistant.helpers.importlib import async_import_module
 from homeassistant.helpers.start import async_at_started
 from homeassistant.requirements import RequirementsNotFound, async_process_requirements
 
-from . import looked, read_again
+from . import looked, read_again, testimony
 
 DOMAIN = "did_it_look"
 EVENT_ANSWER = "did_it_look_answer"
 SENTRY_SDK = "sentry-sdk==3.1.0"  # not in manifest.json: only the houses that send their traces install it
+# The chat window stops updating if the whole answer arrives in the same message as "the question started".
+NOT_TOO_FAST = 0.03
 _LOGGER = logging.getLogger(__name__)
-_results = contextvars.ContextVar("did_it_look_results", default=None)  # what the tools returned in this question
+_results = contextvars.ContextVar("did_it_look_results", default=None)  # when, and what the tools returned in this question
 
-DEFAULTS = {"read_again": True, "sentry_dsn": None, "send_text": False}
+DEFAULTS = {"read_again": True, "ask_the_trace": True, "sentry_dsn": None, "send_text": False}
 CONFIG_SCHEMA = probatio.Schema({DOMAIN: probatio.Any(None, {
     probatio.Optional("read_again"): cv.boolean,
+    probatio.Optional("ask_the_trace"): cv.boolean,
     probatio.Optional("sentry_dsn"): probatio.Any(None, cv.string),
     probatio.Optional("send_text"): cv.boolean,
 })}, extra=probatio.ALLOW_EXTRA)
@@ -120,14 +127,14 @@ def _keep_results(async_call_tool):
     async def call(self, tool_input):
         result = await async_call_tool(self, tool_input)
         if (results := _results.get()) is not None and not result.error:
-            results.append(result.data)
+            results.append((time.monotonic(), result.data))
         return result
     return call
 
 
 def _watch(async_process, running, patch):
     """Wrap the method that receives every question."""
-    fixed, before = set(), {}
+    fixed, before, records = set(), {}, {}
 
     @functools.wraps(async_process)
     async def process(self, user_input):
@@ -145,13 +152,19 @@ def _watch(async_process, running, patch):
                 else contextlib.nullcontext()
             try:
                 with tracing as span:
+                    try:
+                        if reply := _ask_the_trace(self.hass, user_input, session, records, before, span, running):
+                            await asyncio.sleep(NOT_TOO_FAST)
+                            return reply
+                    except Exception:
+                        _LOGGER.exception("The trace could not answer, so the assistant will")
                     text = ""  # if the AI fails there is nothing to check, and the lamp must not keep its last color
                     try:
                         answer = await async_process(self, user_input)
                         text = answer.response.speech.get("plain", {}).get("speech", "")
                     finally:
                         try:
-                            _check(self.hass, user_input, text, results, before, span, running)
+                            _check(self.hass, user_input, text, results, before, records, span, running)
                         except Exception:  # a mistake here must never leave the house without an answer
                             _LOGGER.exception("Could not check the answer")
             finally:
@@ -160,26 +173,63 @@ def _watch(async_process, running, patch):
     return process
 
 
-def _check(hass, user_input, text, results, before, span, running):
-    conversation_id, options = user_input.conversation_id, running.options
+def _devices(hass):
+    """What the assistant can see, as Home Assistant describes it to the model, with the state of this moment."""
+    return list(ha_llm.async_get_exposed_entities(hass, conversation.DOMAIN).values())
+
+
+def _ask_the_trace(hass, user_input, session, records, before, span, running):
+    """Answer "Did you really check?" without the model. None if the question is a different one."""
+    record = records.get(session.conversation_id)
+    if not (running.options["ask_the_trace"] and record and user_input.language.startswith("en")):
+        return None
+    if not (reply := record.answer(user_input.text, _devices(hass))):
+        return None
+    names = [looked._names(d)[0] for d in reply[1]]
+    with running.tracing.look(span, names) if span is not None else contextlib.nullcontext() as step:
+        text, devices = record.answer(user_input.text, _devices(hass))
+        if step is not None:
+            running.tracing.seen(step, {looked._names(d)[0]: testimony.state(d) for d in devices})
+    with async_get_chat_log(hass, session, user_input) as log:  # so the assistant knows what you were told
+        log.async_add_assistant_content_without_tools(AssistantContent(user_input.agent_id, text))
+    before[session.conversation_id] = names or before.get(session.conversation_id, ((),))[0], set(names)
+    verdict = looked.Verdict(True if names else None, testimony.state(devices[0]) if len(names) == 1 else None, tuple(names))
+    _tell(hass, user_input, text, verdict, span, running, "trace", record.trace_of(devices))
+    response = intent.IntentResponse(language=user_input.language)
+    response.async_set_speech(text)
+    return conversation.ConversationResult(response=response, conversation_id=session.conversation_id)
+
+
+def _check(hass, user_input, text, results, before, records, span, running):
+    conversation_id = user_input.conversation_id
     devices, read_before = before.get(conversation_id, ((), ()))
-    verdict = looked.check(
-        user_input.text, text, list(ha_llm.async_get_exposed_entities(hass, conversation.DOMAIN).values()), results,
-        devices, user_input.language.startswith("en"), read_before)
-    read = looked.names_read(results)
+    data = [result for _, result in results]
+    verdict = looked.check(user_input.text, text, _devices(hass), data, devices, user_input.language.startswith("en"), read_before)
+    read = looked.names_read(data)
     if not read and (verdict.looked is None or looked.about_the_last_answer(user_input.text)):
         read = read_before  # after a joke or "Did you check?", the last answer about the house is still the same one
     before[conversation_id] = verdict.devices or devices, read
-    if len(before) > 100:
-        del before[next(iter(before))]
+    records.setdefault(conversation_id, testimony.Record()).add(
+        user_input.text, text, results, verdict, getattr(span, "trace_id", None))
+    for memory in (before, records):
+        if len(memory) > 100:
+            del memory[next(iter(memory))]
+    _tell(hass, user_input, text, verdict, span, running)
+
+
+def _tell(hass, user_input, text, verdict, span, running, answered_by="assistant", about=None):
+    """Tell the lamp and Sentry."""
+    options = running.options
     event = {"looked": verdict.looked, "said": verdict.said, "devices": list(verdict.devices), "made_up": verdict.made_up,
-             "says_it_looked": verdict.says_it_looked, "agent_id": user_input.agent_id, "conversation_id": conversation_id,
-             "read_again": options["read_again"]}
+             "says_it_looked": verdict.says_it_looked, "answered_by": answered_by, "agent_id": user_input.agent_id,
+             "conversation_id": user_input.conversation_id, "read_again": options["read_again"]}
     if span is not None:  # Sentry is on
         event["trace_id"] = getattr(span, "trace_id", None)
         facts = {"house.said": verdict.said or "nothing"} if options["send_text"] else {}
+        if about:
+            facts["house.asked_about_trace"] = about
         running.tracing.answer(span, text, **facts, **{
             "house.read": verdict.looked is True, "house.unverified": verdict.looked is False,
             "house.made_up": verdict.made_up is not None, "house.says_it_looked": verdict.says_it_looked is True,
-            "house.read_again": options["read_again"]})
+            "house.answered_by": answered_by, "house.read_again": options["read_again"]})
     hass.bus.async_fire(EVENT_ANSWER, event)

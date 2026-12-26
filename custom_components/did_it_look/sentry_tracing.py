@@ -21,6 +21,7 @@ from homeassistant.helpers import llm
 import sentry_sdk
 
 AGENT = "Home Assistant"
+WITNESS = "The trace"  # who answers "Did you really check?"
 LIBRARIES = {"sentry_sdk.integrations.openai": "OpenAIIntegration",
              "sentry_sdk.integrations.anthropic": "AnthropicIntegration",
              "sentry_sdk.integrations.google_genai": "GoogleGenAIIntegration",
@@ -91,6 +92,24 @@ def question(text, conversation_id, **facts):
 def answer(span, text, **facts):
     """Add the final answer and our own checks to a question."""
     span.set_attributes(facts | _words({"gen_ai.output.messages": json.dumps([_text("assistant", text)])}))
+
+
+@contextlib.contextmanager
+def look(span, names):
+    """The trace answers this question and not the assistant. Inside goes the only step: it looks at the devices."""
+    span.name = f"invoke_agent {WITNESS}"
+    span.set_attribute("gen_ai.agent.name", WITNESS)
+    if not names:  # "This house has no back door": there is nothing to look at
+        yield None
+        return
+    with sentry_sdk.start_span(name="execute_tool look", attributes=_common("execute_tool") | {
+            "gen_ai.agent.name": WITNESS, "gen_ai.tool.name": "look",
+    } | _words({"gen_ai.tool.call.arguments": json.dumps({"name": ", ".join(names)})})) as step:
+        yield step
+
+
+def seen(step, states):
+    step.set_attributes(_words({"gen_ai.tool.call.result": json.dumps(states)}))
 
 
 def _common(operation):

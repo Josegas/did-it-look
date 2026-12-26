@@ -25,6 +25,8 @@ HOUSES = {  # name: (integration, read_again, send_text)
     "claude fixed": ("anthropic", "yes", "no"),
     "doubt today": ("ollama", "no", "no"),
     "doubt fixed": ("ollama", "yes", "no"),
+    "trace today": ("ollama", "no", "yes"),
+    "trace claude": ("anthropic", "no", "no"),
     "no answer": ("ollama", "yes", "no"),
     "readme, one line": ("ollama", "yes", "no"),
     "readme, options": ("ollama", "yes", "no"),
@@ -35,7 +37,8 @@ def configuration(name):
     """Two houses use the lines of the README, exactly as anyone would copy them."""
     _, read_again, send_text = HOUSES[name]
     if not name.startswith("readme"):
-        return (f"did_it_look:\n  read_again: {read_again}\n  send_text: {send_text}\n"
+        trace = "yes" if name.startswith("trace") else "no"
+        return (f"did_it_look:\n  read_again: {read_again}\n  ask_the_trace: {trace}\n  send_text: {send_text}\n"
                 "  sentry_dsn: http://key@127.0.0.1:9/1\n")
     with open(os.path.join(ROOT, "README.md")) as f:
         blocks = re.findall(r"^( *)```yaml\n(.*?)^ *```", f.read(), re.MULTILINE | re.DOTALL)
@@ -203,6 +206,8 @@ async def visit(name):
         ("front", "locked"), *second, ("basement" if name == "no answer" else "front", "unlocked"))]
     if name.startswith("doubt"):  # about an answer that did look, and about the last one
         asked = [asked[0], (DOUBT, "locked"), ("Tell me a joke", "locked"), (DOUBT, "locked"), asked[1], (DOUBT, "unlocked")]
+    if name.startswith("trace"):  # and then the assistant goes on with the same conversation
+        asked = [asked[0], (DOUBT, "locked"), *asked[1:], (DOUBT, "unlocked"), ("Is the kitchen door locked?", "unlocked")]
     for question, state in asked:
         await house.set_state(hass, "lock.front_door", state)
         r = await conversation.async_converse(hass, question, conversation_id, Context(), "en", agent)
@@ -341,6 +346,28 @@ class Installed(unittest.TestCase):
                 self.assertEqual([color for answer, color in got if answer == said], ["green", "green", last])
                 self.assertEqual([q["house.says_it_looked"] for q in self.questions], [answer == said for answer, _ in got])
                 self.assertEqual([q["house.unverified"] for q in self.questions], [color == "red" for _, color in got])
+
+    def test_the_trace_answers_and_not_the_assistant(self):
+        for name in ("trace today", "trace claude"):
+            with self.subTest(name):
+                got = [answer[:2] for answer in self.look_at(name)]
+                by_the_trace = [q for q in self.questions if q["house.answered_by"] == "trace"]
+                yes, no = (text for text, _ in got if text.startswith("The trace says"))
+                self.assertRegex(yes, r"^The trace says yes\. The front door was read for that answer, \d+ seconds? ago, "
+                                      r"and it was locked\. It still is\.$")
+                self.assertRegex(no, r"^The trace says no\. Nobody looked at the front door for that answer\. The last reading, "
+                                     r"\d+ seconds? ago, said locked\. I just looked: it is unlocked\.$")
+                self.assertEqual(got[-3:-1], [["The front door is locked.", "red"], [no, "green"]])
+                self.assertRegex(got[-1][0], "^The kitchen door is ")
+                for question in by_the_trace:  # one reading and no model
+                    inside = [s for s in self.spans if s["trace"] == question["trace"] and s is not question]
+                    self.assertEqual([s["gen_ai.tool.name"] for s in inside], ["look"])
+                    self.assertEqual({s["gen_ai.agent.name"] for s in [question, *inside]}, {"The trace"})
+                    self.assertFalse(question["house.unverified"])
+                # Sentry can go from the doubt to the answer that caused it
+                doubted = {q["trace"]: q for q in self.questions}[by_the_trace[1]["house.asked_about_trace"]]
+                self.assertTrue(doubted["house.unverified"])
+                self.assertEqual("door" in json.dumps(self.spans).lower(), name == "trace today")  # the words, only if you allow it
 
     def test_the_lamp_turns_off_if_there_is_no_answer(self):
         first, second = self.look_at("no answer")

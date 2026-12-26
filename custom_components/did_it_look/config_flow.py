@@ -12,6 +12,7 @@ from . import DEFAULTS, DOMAIN, other_sentry
 def _form(options):
     return probatio.Schema({
         probatio.Required("read_again", default=options["read_again"]): bool,
+        probatio.Required("ask_the_trace", default=options["ask_the_trace"]): bool,
         probatio.Optional("sentry_dsn", description={"suggested_value": options["sentry_dsn"]}): str,
         probatio.Required("send_text", default=options["send_text"]): bool,
     })

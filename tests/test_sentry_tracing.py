@@ -110,6 +110,16 @@ class Spans(unittest.TestCase):
         self.assertEqual(self.attrs[3]["gen_ai.system_instructions"], "Rules")
         self.assertTrue(self.attrs[0]["door.read_lock"])
 
+    def test_the_trace_only_says_that_it_looked_when_it_did(self):
+        for names, steps in ((["front door"], ["invoke_agent The trace", "execute_tool look"]), ([], ["invoke_agent The trace"])):
+            SPANS.clear()
+            with sentry_tracing.question("Did you really check?", "run-2") as span, sentry_tracing.look(span, names) as step:
+                if step is not None:
+                    sentry_tracing.seen(step, {"front door": "unlocked"})
+            sentry_sdk.flush()
+            self.assertEqual([s["name"] for s in sorted(SPANS, key=lambda s: s["start_timestamp"])], steps)
+            self.assertEqual({s["attributes"]["gen_ai.agent.name"]["value"] for s in SPANS}, {"The trace"})
+
 
 class Address(unittest.TestCase):
     def test_the_form_accepts_the_same_addresses_as_sentry(self):

@@ -26,5 +26,5 @@ class AnsweredWithoutLooking(BinarySensorEntity):
     @callback
     def _answered(self, event):
         self._attr_is_on = event.data["looked"] is False
-        self._attr_extra_state_attributes = {k: event.data.get(k) for k in ("said", "devices", "made_up", "says_it_looked", "trace_id")}
+        self._attr_extra_state_attributes = {k: event.data.get(k) for k in ("said", "devices", "made_up", "says_it_looked", "answered_by", "trace_id")}
         self.async_write_ha_state()
