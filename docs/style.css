@@ -93,8 +93,17 @@ fieldset input:focus-visible + span { outline: 3px solid var(--night); outline-o
 .verdict.good { color: var(--looked); }
 .verdict.bad { color: var(--wrong); }
 
+/* The trace is not the assistant, and it must not look like it */
+.witness { background: var(--night); color: #fff; border-radius: .75rem; padding: .9rem 1.1rem 1.1rem; }
+.witness .you { color: #c3cfe0; }
+.witness .answer { font-weight: 400; }
+.witness .answer b { color: var(--paint); font-weight: 700; }
+.step.missing.calm { border-color: #8fa0bd; color: #c3cfe0; }
+
 .ask { border-top: 1px solid var(--line); padding: .85rem clamp(1rem, 2.5vw, 2rem); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .ask p { color: var(--muted); }
+#doubts-you { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#doubts-you[hidden] { display: none; }
 button { border: 0; border-radius: .5rem; padding: .6rem 1.1rem; font-weight: 600; cursor: pointer; background: var(--paint); }
 button:hover { background: #f8c545; }
 button:disabled { opacity: .45; cursor: default; }

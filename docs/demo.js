@@ -1,6 +1,6 @@
 // Plays back the answers saved by record_demo.py. A path is one letter per question:
 // "LLU" means locked, locked, unlocked. The address keeps it, so #base-LLU can be shared.
-// #base-LLU-doubt also shows what it says when you ask if it has really checked.
+// #base-LLU-doubt also shows what it says when you ask if it has really checked, and #base-LLU-doubt-trace what the trace says.
 const $ = (id) => document.getElementById(id);
 const STATES = { L: "locked", U: "unlocked" };
 const QUESTION = RECORDED.base.question;
@@ -8,7 +8,10 @@ const LONGEST = Math.max(...Object.keys(RECORDED.base.tree).map((p) => p.length)
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let version = "base", path = "", door = "L", waiting = false, doubting = false;
-const doubted = new Set(); // the answers that you did not believe, each one as its path
+const extras = {}; // what you asked about each answer, by its path: "doubt" goes to the assistant and "trace" to the trace
+const has = (kind) => (extras[path] ?? []).includes(kind);
+const traced = {}; // when you asked the trace, by path
+let answered = []; // when you got each answer, because the trace says how old a reading is
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -55,6 +58,23 @@ function judge(turn) {
   return make("p", turn.lamp === false ? "verdict bad" : "verdict", "It did not look.");
 }
 
+const ago = (ms) => {
+  const s = ms / 1000, [unit, size] = s >= 5400 ? ["hour", 3600] : s >= 90 ? ["minute", 60] : ["second", 1];
+  const n = Math.max(Math.round(s / size), 1);
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+};
+
+// The same code as the installed version wrote these words, from the steps of the saved answers.
+function testimony({ text, read_at }, age) {
+  const li = make("li", "witness"), strip = make("div", "trace");
+  strip.append(step("read", "Reads the lock", "1 ms"), step("missing calm", "Asks the model", "Not needed"));
+  const [verdict, ...rest] = text.replace("{age}", ago(age)).split(/(?<=\.) /);
+  const answer = make("p", "answer");
+  answer.append(make("b", "", verdict), ` ${rest.join(" ")}`);
+  li.append(make("p", "you", `You: ${DOUBT.base.question}`), answer, strip);
+  return li;
+}
+
 function item(letter, turn, question = QUESTION, check = verdict) {
   const li = make("li");
   li.append(make("p", "you", check === judge ? `You: ${question}` : `You, with the door ${STATES[letter]}: ${question}`));
@@ -71,7 +91,10 @@ function draw() {
   const last = (i) => i === turns.length - 1;
   $("log").replaceChildren(...turns.flatMap(([letter, turn], i) => {
     const here = path.slice(0, i + 1), items = [item(letter, waiting && last(i) ? null : turn)];
-    if (doubted.has(here)) items.push(item(letter, doubting && last(i) ? null : DOUBT[version].tree[here], DOUBT[version].question, judge));
+    for (const kind of extras[here] ?? []) {
+      if (kind === "trace") items.push(testimony(TRACE[version][here], traced[here] - (answered[TRACE[version][here].read_at - 1] ?? traced[here])));
+      else items.push(item(letter, doubting && last(i) ? null : DOUBT[version].tree[here], DOUBT[version].question, judge));
+    }
     return items;
   }));
 
@@ -81,14 +104,17 @@ function draw() {
   $("toggle").disabled = busy || path.length === LONGEST;
   $("ask").disabled = busy;
   $("ask").hidden = path.length === LONGEST && !waiting;
-  $("doubt").hidden = !path || waiting || (doubted.has(path) && !doubting);
-  $("doubt").disabled = doubting;
+  $("doubts-you").hidden = !path || waiting || (has("doubt") && has("trace") && !doubting);
+  $("doubt").hidden = has("doubt") && !doubting;
+  $("trace").hidden = has("trace");
+  $("doubt").disabled = $("trace").disabled = doubting;
   $("again").hidden = !path || busy;
   document.querySelector(`input[value=${version}]`).checked = true;
 
   const done = waiting ? turns.slice(0, -1) : turns;
   // Like the installed version: the lamp keeps the color of the last answer, and it does not know if the door moved.
-  $("house").dataset.lamp = !done.length ? "off" : doubted.has(path) && !busy ? LIGHT(DOUBT[version].tree[path].lamp) : LIGHT(done.at(-1)[1].looked);
+  $("house").dataset.lamp = !done.length ? "off" : busy || !extras[path] ? LIGHT(done.at(-1)[1].looked)
+    : extras[path].at(-1) === "trace" ? "green" : LIGHT(DOUBT[version].tree[path].lamp);
   const looked = done.filter(([, t]) => t.looked).length, wrong = done.filter(([l, t]) => isWrong(t, l)).length;
   $("score").textContent = !done.length ? "" : `${done.length} asked, ${looked} looked, ${wrong} wrong.`
     + (done.length === LONGEST ? " The recording ends here." : "");
@@ -96,11 +122,11 @@ function draw() {
 }
 
 function remember() {
-  history.replaceState(null, "", path ? `#${version}-${path}${doubted.has(path) ? "-doubt" : ""}` : location.pathname);
+  history.replaceState(null, "", path ? `#${[version, path, ...extras[path] ?? []].join("-")}` : location.pathname);
 }
 
 $("toggle").onclick = () => { door = door === "L" ? "U" : "L"; draw(); };
-$("again").onclick = () => { path = ""; door = "L"; doubted.clear(); remember(); draw(); $("ask").focus(); };
+$("again").onclick = () => { path = ""; door = "L"; answered = []; for (const p in extras) delete extras[p]; remember(); draw(); $("ask").focus(); };
 $("versions").onchange = (e) => { version = e.target.value; remember(); draw(); };
 $("ask").onclick = () => {
   path += door;
@@ -108,6 +134,7 @@ $("ask").onclick = () => {
   draw();
   setTimeout(() => {
     waiting = false;
+    answered[path.length - 1] = Date.now();
     remember();
     draw();
     (path.length === LONGEST ? $("again") : $("ask")).focus({ preventScroll: true });
@@ -116,23 +143,38 @@ $("ask").onclick = () => {
 };
 
 $("doubt").onclick = () => {
-  doubted.add(path);
+  (extras[path] ??= []).push("doubt");
   doubting = true;
   draw();
   setTimeout(() => {
     doubting = false;
     remember();
     draw();
-    (path.length === LONGEST ? $("again") : $("ask")).focus({ preventScroll: true });
+    (has("trace") ? $("ask") : $("trace")).focus({ preventScroll: true });
   }, calm ? 0 : DOUBT[version].tree[path].ms);
 };
 
-const [, sharedVersion, sharedPath, sharedDoubt] = location.hash.match(/^#(\w+)-([LU]+)(-doubt)?$/) ?? [];
+$("trace").onclick = () => {
+  (extras[path] ??= []).push("trace");
+  traced[path] = Date.now();
+  remember();
+  draw();
+  (path.length === LONGEST ? $("again") : $("ask")).focus({ preventScroll: true });
+};
+
+const [, sharedVersion, sharedPath, sharedExtras] = location.hash.match(/^#(\w+)-([LU]+)((?:-doubt|-trace)*)$/) ?? [];
 if (RECORDED[sharedVersion]?.tree[sharedPath]) {
   version = sharedVersion;
   path = sharedPath;
   door = path.at(-1);
-  if (sharedDoubt) doubted.add(path);
+  if (sharedExtras) extras[path] = [...new Set(sharedExtras.slice(1).split("-"))];
+  // Nobody waited between these answers, so the times are the recorded ones.
+  let time = Date.now();
+  traced[path] = time;
+  for (let n = path.length; n; n--) {
+    answered[n - 1] = time - 1000;
+    time -= RECORDED[version].tree[path.slice(0, n)].ms;
+  }
 }
 draw();
 
@@ -189,6 +231,13 @@ const ways = claimed.asked.map(({ question, turn }) => {
   };
   return button;
 });
+const askTheTrace = make("button", "", "Ask the trace");
+askTheTrace.type = "button";
+askTheTrace.onclick = () => {
+  for (const b of ways) b.setAttribute("aria-pressed", b === askTheTrace);
+  $("itsword").replaceChildren(testimony(TRACE.claude, 180000)); // it read the lock three minutes ago
+};
+ways.push(askTheTrace);
 $("claim").append(item("U", claimed.turn, claimed.question));
 $("ways").append(...ways);
 const SHORT = ["Just now, or remembering?", "Did you really check?", "How do you know?", "Did you read it again?"];

@@ -9,6 +9,7 @@ import unittest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
+import demo_trace
 import report
 
 VARIANTS = ("base", "prompt", "read_again")
@@ -40,6 +41,17 @@ class Demo(unittest.TestCase):
             for path, turn in load(variant, "DOUBT", "doubt_")["tree"].items():
                 self.assertTrue(turn["says_it_looked"], (variant, path))  # all the recorded ones say yes
                 self.assertEqual(turn["lamp"], turn["looked"] or asked[path]["looked"], (variant, path))
+
+    def test_the_trace_says_who_looked(self):
+        with open(os.path.join(RECORDED, "trace.js")) as f:
+            self.assertEqual(f.read(), demo_trace.write())  # the installed code writes the same words today
+        said = json.loads(re.fullmatch(r"window\.TRACE = (.*);\n", demo_trace.write(), re.S)[1])
+        for variant in VARIANTS:
+            for path, turn in load(variant)["tree"].items():
+                text = said[variant][path]["text"]
+                self.assertTrue(text.startswith("The trace says yes" if turn["looked"] else "The trace says no"), (variant, path))
+                self.assertTrue(text.endswith("still is.") or {"L": " locked.", "U": "unlocked."}[path[-1]] in text, (variant, path))
+        self.assertTrue(said["claude"]["text"].startswith("The trace says no"))
 
     def test_the_text_of_the_page_has_the_same_numbers_as_its_squares(self):
         with open(os.path.join(RECORDED, "long.js")) as f:
