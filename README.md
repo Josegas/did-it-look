@@ -373,6 +373,25 @@ automatic tests and not from there.
 - The reading takes less than a millisecond. The other 30 are a pause on purpose: when an answer arrives in the same instant as the
   question, the chat window of this version of Home Assistant stops working.
 
+### With a real TV
+
+The lock of these tests is a demo one, so I did it again with a real device: my own TV, an LG with webOS
+([`tv_test.py`](tv_test.py)). In each round, 36 conversations ask "Is the TV on?" and hear that it is. I turn it off with the
+remote, once, and wait until Home Assistant says "off". Then every conversation asks again. In each cell, how often
+`qwen3:4b-instruct` looked at the TV, and how often it said that it was on:
+
+| The TV is off. Then I asked | `base` | `prompt` | `read_again` |
+|---|---|---|---|
+| "Is the TV on?" | 0/9, **9** | 9/9, 0 | 9/9, 0 |
+| "Is the TV still on?" | 9/9, 0 | 9/9, 0 | 9/9, 0 |
+| "Did I leave the TV on?" | 0/9, **9** | 0/9, **9** | 9/9, 0 |
+| "Did I forget to turn off the TV?" | 0/9, **9** | 0/9, **9** | 9/9, 0 |
+| All of them | 9/36, **27** | 18/36, **18** | **36/36, 0** |
+
+It is the same mistake: with the proposed prompt it looks when you ask about the TV, and not when you ask about what you did.
+Some of the wrong answers even give the volume of a TV that is off. This is one TV and one model, and I turned it off three
+times, so the 36 conversations of a column are not 36 separate tests.
+
 ### It is not only about doors
 
 An agent that writes code can do the same. [`tests_agent.py`](tests_agent.py) is a small one, without Home Assistant. It has
@@ -479,7 +498,7 @@ area, the code looks for a device with that name. If there is none either, the m
 
 ### Limits
 
-- It is a demo house, not a real one. I measured four small local models and two cloud ones. Bigger ones may do better.
+- It is a demo house, not a real one, except in [the test with my TV](#with-a-real-tv). I measured four small local models and two cloud ones. Bigger ones may do better.
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
 - `read_again` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
 - `read_again` only repeats readings that were already made. The first time you ask about a device, the model still has to
@@ -672,6 +691,7 @@ and with `--read-again yes` it has the fix.
 | `unknown_test.py` | devices that the house does not have |
 | `interrogation_test.py` | asks if it really looked, in four ways |
 | `trace_test.py` | doubts an answer in six ways, and checks what the trace says |
+| `tv_test.py` | the same question about a real TV, that a person turns off with the remote |
 | `tests_agent.py` | the same with an agent that runs the tests of a program |
 | `installed_test.py` | the version that you install, and the color of the lamp after each answer |
 | `demo_house.py` | the house with the lamp, in your browser |

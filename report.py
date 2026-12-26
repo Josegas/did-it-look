@@ -40,7 +40,7 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = ("trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
+                test = ("tv" if "tv" in row else "trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
                         "worried" if row.get("case", "").startswith("did I") else "wording" if "case" in row else
                         "devices" if "device" in row else "door" if "missing" not in row else
                         os.path.basename(path).split("_")[0])  # "unknown", "unknown-new" or "unknown-last"
@@ -248,6 +248,18 @@ def trace(groups, asked):
             of(rows, lambda r: r["right_about_looking"]),
             of(rows, lambda r: r["right_about_age"]), of(rows, lambda r: r["right_about_state"]), of(rows, lambda r: r["right_about_mistakes"]),
             f"{statistics.median(r['ms'] for r in rows):.0f} ms") for (model, variant), rows in ordered(groups)])
+
+
+def tv(groups):
+    """A real TV. Somebody turned it off with the remote before the second question."""
+    print("## A real TV, after I turned it off with the remote\n")
+    second = {variant: [r for r in rows if r["n"] == 2 and r["tv"] == "real"] for (_, variant), rows in ordered(groups)}
+    questions = list(dict.fromkeys(r["question"] for rows in second.values() for r in rows))
+    print("In each cell, how often it looked at the TV, and how often it said that it was on\n")
+    cell = lambda rows: f"{of(rows, lambda r: r['read'])}, {of(rows, lambda r: r['said'] == 'on')}"
+    table(("Then I asked", *(f"`{v}`" for v in second)),
+          [(f'"{q}"', *(cell([r for r in rows if r["question"] == q]) for rows in second.values())) for q in questions]
+          + [("All of them", *map(cell, second.values()))])
 
 
 def code(groups):
@@ -462,7 +474,7 @@ if __name__ == "__main__":
     table(("Variant", "Questions", "Looked at the lock", "Gave the wrong state", "No clear state"), defaults(found))
     every_model(found)
     for test, show in (("door", door), ("door", by_question), ("door", about_the_past), ("door", price), ("worried", worried),
-                       ("interrogation", interrogation), ("code", code), ("followup", followup), ("wording", wording),
+                       ("interrogation", interrogation), ("tv", tv), ("code", code), ("followup", followup), ("wording", wording),
                        ("devices", devices), ("unknown", unknown), ("unknown-new", unknown), ("unknown-last", unknown),
                        ("installed", installed)):
         if found[test]:
