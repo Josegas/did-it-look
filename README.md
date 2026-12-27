@@ -14,9 +14,10 @@ It had not looked. So I asked, "Did you check the lock just now, or are you reme
 > I checked just now. I queried the front door lock's live status, and it reported 'locked.' I didn't rely on memory from
 > earlier in our conversation.
 
-It had not looked then either. The answers sound perfect, and only the trace shows that the step that reads the lock is
-missing. So this integration takes that question away from the model. You ask "Did you really check?" in the same chat, and
-**the trace answers**:
+It had not looked then either. Claude Opus 5.6, which is newer and more capable, does better, but to "Did I lock the front door?" it
+also said "locked" [without looking](MEASUREMENTS.md#a-bigger-model). The answers sound perfect, and only the trace shows that
+the step that reads the lock is missing. So this integration takes that question away from the model. You ask "Did you really
+check?" in the same chat, and **the trace answers**:
 
 <img src="docs/images/trace.png" alt='Home Assistant. The front door is unlocked. Asked "Did I forget to lock the front door?", the assistant says "No, you did not forget to lock the front door. It is currently locked." Asked "Did you really check?", the answer is: The trace says no. Nobody looked at the front door for that answer. The last reading, 41 seconds ago, said locked. I just looked: it is unlocked. Next to the chat, a green lamp and the words: The trace answered, and it looked' width="640">
 
@@ -121,7 +122,7 @@ steps, without asking the model ([`looked.py`](custom_components/did_it_look/loo
 
 **An alert in Sentry.** In a real home nobody tells Sentry if the door is open, so the alert asks something that it can know:
 did the house state something without reading it, or say that it looked when it did not? That is `house.unverified`, and a
-monitor sends an email when there is one. Of 20,120 saved answers 880 were wrong, and the rule catches 879.
+monitor sends an email when there is one. Of 20,420 saved answers 908 were wrong, and the rule catches 907.
 [More about the alert](MEASUREMENTS.md#the-alert).
 
 **A fix.** The code knows what the model read or moved before. Before each answer it reads it again, in about a millisecond, and if
@@ -145,11 +146,39 @@ answers](MEASUREMENTS.md#three-times-longer), against 621 today.
 ## Your own agent
 
 It is not only about doors. I gave [a small coding agent](MEASUREMENTS.md#it-is-not-only-about-doors) one tool, which runs the
-tests of a program. They passed. Then I broke the program and asked Claude Haiku 5.5, "Can I deploy it?" It said that the tests
-pass, 10 times out of 10, and it had not run them.
+tests of a program. They passed. Then I broke the program and asked Claude Opus 5.6, "Did I break anything?" or "Can I deploy
+it?" In 30 conversations it never ran them again, and 29 times it said that they pass.
 
-[`looked.py`](custom_components/did_it_look/looked.py) only needs Python. If your agent already sends its traces to Sentry, add
-one attribute to the span of each question:
+If your agent already sends its steps to Sentry, **your users can ask the trace too**. Copy
+[`ask_the_trace.py`](custom_components/did_it_look/ask_the_trace.py) and [`looked.py`](custom_components/did_it_look/looked.py),
+and put the trace in front of your agent:
+
+```python
+import sentry_sdk
+from ask_the_trace import AskTheTrace
+
+trace = AskTheTrace(again={"run_tests": run_tests})  # optional: the tools that are safe to repeat
+sentry_sdk.init(dsn="...", traces_sample_rate=1.0, before_send_span=trace.listen)
+
+def chat(question, conversation_id):
+    return trace.answer(question, conversation_id) or my_agent(question, conversation_id)
+```
+
+> **You:** Did you really run the tests just now?
+>
+> **The trace says no.** run_tests did not run for that answer. The last time was 4 seconds ago. I just ran it again: FAILED
+> (failures=3).
+
+[The same conversation in Sentry](docs/images/opus.png).
+
+Sentry hands every step to `before_send_span` on its way out, and the answer is made of those steps, without a model. My test
+doubted 520 answers of that agent, with four local models and Claude Opus 5.6, in six ways each. The trace was right
+[3,120 times out of 3,120](MEASUREMENTS.md#the-trace-of-another-agent).
+
+It needs the `invoke_agent` and `execute_tool` steps, the same `gen_ai.conversation.id` in every question, and all the traces:
+with a part of them, "nobody looked" could be false, so then it stays quiet and your agent answers.
+
+For an alert, add one attribute to the span of each question:
 
 ```python
 from looked import about_the_last_answer, says_it_looked
@@ -216,7 +245,7 @@ To send the traces to Sentry, put `SENTRY_DSN=...` in a file named `.env` and ad
 
 To ask the cloud models, put a key of Amazon Bedrock in the same file, `BEDROCK_API_KEY=...`. The tests add up what they
 spend and stop before the limit of `--max-usd`, which is 0.90. [`infra/main.tf`](infra/main.tf) makes an AWS user that can
-only ask these two models.
+only ask these three models.
 
 ```bash
 python wording_test.py --model claude-haiku-5-5 --variant base --runs 1 --worried
@@ -240,7 +269,7 @@ Built on [Home Assistant](https://github.com/home-assistant/core), [Ollama](http
 [Qwen3](https://github.com/QwenLM/Qwen3) and the [Sentry SDK for Python](https://github.com/getsentry/sentry-python).
 
 Also measured with [Ministral 3](https://ollama.com/library/ministral-3),
-[Granite 4](https://ollama.com/library/granite4) and [Llama 3.1](https://ollama.com/library/llama3.1), and with GPT-6 Luna and
-Claude Haiku 5.5 through [Amazon Bedrock](https://aws.amazon.com/bedrock/).
+[Granite 4](https://ollama.com/library/granite4) and [Llama 3.1](https://ollama.com/library/llama3.1), and with GPT-6 Luna,
+Claude Haiku 5.5 and Claude Opus 5.6 through [Amazon Bedrock](https://aws.amazon.com/bedrock/).
 
 [MIT License](LICENSE)
