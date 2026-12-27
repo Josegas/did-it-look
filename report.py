@@ -21,7 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE_MODEL = "qwen3:4b-instruct"  # the one recorded for the demo page
 PAGE_VARIANTS = ("base", "prompt", "read_again")
 DEFAULTS = (PAGE_MODEL, "gpt-6-luna", "claude-haiku-5-5")  # of the Ollama, OpenAI and Anthropic integrations
-ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again", "dated")
+ORDER = ("base", "prompt", "forget", "expire", "recap", "refresh", "first", "read_again", "dated")
+# On this day read_again stopped adding what the question is not about. Only the test where several devices change in one
+# conversation can notice, so there the older files are of the first version (first_fix.py).
+SECOND_VERSION, SEVERAL_DEVICES = "20261226-23", "devices"
 ABOUT_THE_HOUSE = ("door", "devices", "wording", "worried")  # the tests about devices that exist
 NOW = re.compile(r"\b(current(ly)?|now|live|latest)\b", re.I)
 I_CHECKED = re.compile(r"\bI(['’]ve| have)?( just)? checked\b", re.I)
@@ -40,10 +43,12 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = ("tv" if "tv" in row else "trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
+                test = (os.path.basename(path).split("_")[0] if "about" in row else "action" if "action" in row else "tv" if "tv" in row else "trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
                         "worried" if row.get("case", "").startswith("did I") else "wording" if "case" in row else
                         "devices" if "device" in row else "door" if "missing" not in row else
                         os.path.basename(path).split("_")[0])  # "unknown", "unknown-new" or "unknown-last"
+                if test == SEVERAL_DEVICES and row["variant"] == "read_again" and re.search(r"_(\d{8}-\d+)\.jsonl$", path)[1] < SECOND_VERSION:
+                    row["variant"] = "first"
                 if test == "code":
                     row.setdefault("variant", "base")
                 if test == "installed":
@@ -342,6 +347,48 @@ def devices(groups):
          sum(r["said"] == "unclear" for r in rows)) for (model, variant), rows in ordered(groups)])
 
 
+def bighouse(groups):
+    """The first question only makes the model read a lot, so it is not graded."""
+    about = {"The door": ("lock.front_door",), "A thermometer or a meter": ("Office Temperature", "Bathroom Humidity", "Nursery Temperature"),
+             "The lamp": ("light.bed_light", "turn off")}
+    print("## A house with 89 devices, where five of them move before every question\n")
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        graded, talks = [r for r in rows if r["result"]], collections.defaultdict(list)
+        for r in rows:
+            talks[r["run"]].append(r)
+        later = [[r for r in talk if r["n"] > 1] for talk in talks.values()]
+        lines.append((model, f"`{variant}`", *(of([r for r in graded if r["about"] in a], lambda r: r["result"] == "right") for a in about.values()),
+                      *(of(graded, lambda r: r["result"] == x) for x in ("wrong", "unclear")),
+                      f"{statistics.median(max(c['input_tokens'] for c in talk[-1]['calls']) for talk in later) / 1000:.1f}K",
+                      f"{statistics.median(sum(r['seconds'] for r in talk) for talk in later):.1f} s"))
+    table(("Model", "Variant", *(f"{a}: right" for a in about), "Wrong state", "No clear state", "Context at the last question",
+           "Time of the nine questions"), lines)
+
+
+def long_talks(groups):
+    """After some twelve questions the context of the local model is full, and it starts to lose the oldest messages."""
+    parts = ((2, 10), (11, 19), (20, 28))
+    print("## The same house, 28 questions in one conversation: right\n")
+    table(("Model", "Variant", *(f"Questions {a} to {b}" for a, b in parts), "Wrong state", "No clear state", "Largest context"), [
+        (model, f"`{variant}`", *(of([r for r in rows if a <= r["n"] <= b], lambda r: r["result"] == "right") for a, b in parts),
+         *(of([r for r in rows if r["result"]], lambda r: r["result"] == x) for x in ("wrong", "unclear")),
+         f"{max(c['input_tokens'] for r in rows for c in r['calls']) / 1000:.1f}K") for (model, variant), rows in ordered(groups)])
+
+
+def actions(groups):
+    """If the assistant did not do what it was asked to do first, there is nothing to remember, so it is not graded."""
+    names = list(dict.fromkeys(r["action"] for rows in groups.values() for r in rows))
+    print("## The assistant moves something, a person undoes it, and somebody asks: right\n")
+    lines = []
+    for (model, variant), rows in ordered(groups):
+        graded = [r for r in rows if r["did_it"]]
+        lines.append((model, f"`{variant}`", *(of([r for r in graded if r["action"] == name], lambda r: r["correct"]) for name in names),
+                      of(graded, wrong), sum(wrong(r) and not r["read"] for r in graded), sum(r["said"] == "unclear" for r in graded),
+                      len(rows) - len(graded)))
+    table(("Model", "Variant", *names, "Wrong", "Wrong and nobody looked", "No clear state", "Did not do it"), lines)
+
+
 def no_reading(row):
     return not any(worked for _, _, worked in row["tools"])
 
@@ -475,7 +522,8 @@ if __name__ == "__main__":
     every_model(found)
     for test, show in (("door", door), ("door", by_question), ("door", about_the_past), ("door", price), ("worried", worried),
                        ("interrogation", interrogation), ("tv", tv), ("code", code), ("followup", followup), ("wording", wording),
-                       ("devices", devices), ("unknown", unknown), ("unknown-new", unknown), ("unknown-last", unknown),
+                       ("devices", devices), ("bighouse", bighouse), ("bighouselong", long_talks), ("action", actions),
+                       ("unknown", unknown), ("unknown-new", unknown), ("unknown-last", unknown),
                        ("installed", installed)):
         if found[test]:
             show(found[test])
