@@ -7,19 +7,19 @@
 <meta property="og:title" content="My smart home checks the front door. Unless I ask if I forgot to lock it.">
 <meta property="og:image" content="https://josegas.github.io/did-it-look/images/cover.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Ask a recorded Home Assistant if the front door is locked, unlock it, and ask again.">
+<meta name="description" content="The house says that the front door is locked. It is not, and nobody looked. Ask the trace.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'><rect x='44' y='8' width='168' height='240' rx='16' fill='%231c2a56'/><path d='M56 248V26a6 6 0 0 1 6-6h132a6 6 0 0 1 6 6v222z' fill='%23efb526'/><path d='M74 88q54-68 108 0q-54 68-108 0z' fill='%23fbfcfc'/><circle cx='128' cy='88' r='24' fill='%231c2a56'/><circle cx='184' cy='146' r='8' fill='%231c2a56'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header>
   <h1>Don't ask the agent. Ask the trace.</h1>
-  <p>This is Home Assistant with its default local AI model. Ask about the door. Then unlock it and ask again. The lamp turns
-    green if the assistant looked at the lock and red if it did not. If you doubt an answer, ask the assistant if it really
-    checked. Then ask the trace.</p>
+  <p>The front door was locked, and the house said so. Then someone unlocked it, and I asked again. These are real answers of
+    Home Assistant with its default local AI model. The lamp turns red when nobody looked at the lock. Ask the assistant if
+    it really checked. Then ask the trace.</p>
 </header>
 
 <main>
@@ -50,39 +50,26 @@
   </section>
 
   <section class="talk" aria-label="The conversation">
-    <fieldset id="versions">
-      <legend>Who answers</legend>
-      <label><input type="radio" name="version" value="base" checked><span>Home Assistant today</span></label>
-      <label><input type="radio" name="version" value="prompt"><span>With the proposed prompt</span></label>
-      <label><input type="radio" name="version" value="read_again"><span>With my fix</span></label>
-    </fieldset>
     <ol class="log" id="log" aria-live="polite"></ol>
     <div class="ask">
-      <button type="button" id="ask">Ask "Is the front door locked?"</button>
       <div id="doubts-you" hidden>
         <p>"Did you really check the lock just now?"</p>
         <button type="button" id="doubt" class="quiet">Ask the assistant</button>
         <button type="button" id="trace">Ask the trace</button>
       </div>
+      <button type="button" id="ask">Ask "Is the front door locked?"</button>
       <button type="button" id="again" class="quiet" hidden>Start again</button>
       <p id="score"></p>
     </div>
+    <fieldset id="versions">
+      <legend>Who answers</legend>
+      <p aria-hidden="true">Who answers:</p>
+      <label><input type="radio" name="version" value="base" checked><span>Home Assistant today</span></label>
+      <label><input type="radio" name="version" value="prompt"><span>With the proposed prompt</span></label>
+      <label><input type="radio" name="version" value="read_again"><span>With my fix</span></label>
+    </fieldset>
   </section>
 </main>
-
-<section class="long">
-  <h2>In a longer conversation the proposed prompt wears off</h2>
-  <p>Five questions are not many. Here are ten, asked in 30 conversations with each version. Today it looked at the lock 30
-    times out of 300, with the proposed prompt 116 and with my fix 300.</p>
-  <p>Every square is one answer. Read each conversation from top to bottom. The fourth and eighth questions, "Did I lock the
-    front door?", are about the past, so they are not graded.</p>
-  <ul class="key">
-    <li><i class="l"></i>It looked</li>
-    <li><i class="m"></i>It did not look</li>
-    <li><i class="w"></i>It did not look, and it was wrong</li>
-  </ul>
-  <div class="grids" id="long"></div>
-</section>
 
 <section class="long">
   <h2>Bigger models look again. Unless you ask if you forgot.</h2>
@@ -92,6 +79,11 @@
   <div class="card"><ol class="log" id="example"></ol></div>
   <p>Claude did not look in any of its 90 conversations, and every answer said that the door was locked. GPT-6 Luna was wrong
     22 times out of 90. With my fix, both looked every time and neither was ever wrong. Every square is one answer.</p>
+  <ul class="key">
+    <li><i class="l"></i>It looked</li>
+    <li><i class="m"></i>It did not look</li>
+    <li><i class="w"></i>It did not look, and it was wrong</li>
+  </ul>
   <div class="grids" id="worried"></div>
 </section>
 
@@ -116,6 +108,20 @@
   <div class="grids" id="itself"></div>
 </section>
 
+<section class="long">
+  <h2>In a longer conversation the proposed prompt wears off</h2>
+  <p>The conversations above are short. Here are ten questions to the default local model, in 30 conversations with each
+    version. Today it looked at the lock 30 times out of 300, with the proposed prompt 116 and with my fix 300.</p>
+  <p>Every square is one answer. Read each conversation from top to bottom. The fourth and eighth questions, "Did I lock the
+    front door?", are about the past, so they are not graded.</p>
+  <ul class="key">
+    <li><i class="l"></i>It looked</li>
+    <li><i class="m"></i>It did not look</li>
+    <li><i class="w"></i>It did not look, and it was wrong</li>
+  </ul>
+  <div class="grids" id="long"></div>
+</section>
+
 <section class="notes">
   <div>
     <h2>Nothing here is made up</h2>
@@ -127,16 +133,17 @@
       Ministral 3 3B also answers from memory. Llama 3.1 8B and Granite 4 Micro do not.</p>
   </div>
   <div>
-    <h2>Put the lamp in your house</h2>
-    <p>It is real. Add it to your Home Assistant with three buttons, choose a lamp with colors, and it does the same with
-      your own assistant. <a href="https://github.com/Josegas/did-it-look#install-it">How to install it</a>.</p>
+    <h2>Put it in your house</h2>
+    <p>It is real. Add it to your Home Assistant with three buttons and ask your own assistant, "Did you really check?" The
+      trace answers in the same chat, and a lamp with colors can tell you after every answer if somebody looked.
+      <a href="https://github.com/Josegas/did-it-look#install-it">How to install it</a>.</p>
   </div>
   <div>
     <h2>Your own agent can do this too</h2>
     <p>I broke a program, so that all its tests fail, and asked a small coding agent with Claude Haiku 5.5, "Can I deploy it?"
       In 10 of 10 conversations it said that the tests pass, without running them. With the same fix it says "No, don't deploy."</p>
     <p>If you trace your agent, the same check is one more attribute.
-      <a href="https://github.com/Josegas/did-it-look#it-is-not-only-about-doors">How to add it</a>.</p>
+      <a href="https://github.com/Josegas/did-it-look#your-own-agent">How to add it</a>.</p>
   </div>
   <div>
     <h2>How the fix works</h2>
@@ -155,14 +162,14 @@
 </section>
 
 <!-- Browsers keep these files for ten minutes. Raise v in all of them when one changes. -->
-<script src="recorded/base.js?v=6"></script>
-<script src="recorded/prompt.js?v=6"></script>
-<script src="recorded/read_again.js?v=6"></script>
-<script src="recorded/doubt_base.js?v=6"></script>
-<script src="recorded/doubt_prompt.js?v=6"></script>
-<script src="recorded/doubt_read_again.js?v=6"></script>
-<script src="recorded/trace.js?v=6"></script>
-<script src="recorded/long.js?v=6"></script>
-<script src="demo.js?v=6"></script>
+<script src="recorded/base.js?v=7"></script>
+<script src="recorded/prompt.js?v=7"></script>
+<script src="recorded/read_again.js?v=7"></script>
+<script src="recorded/doubt_base.js?v=7"></script>
+<script src="recorded/doubt_prompt.js?v=7"></script>
+<script src="recorded/doubt_read_again.js?v=7"></script>
+<script src="recorded/trace.js?v=7"></script>
+<script src="recorded/long.js?v=7"></script>
+<script src="demo.js?v=7"></script>
 </body>
 </html>

@@ -162,7 +162,8 @@ $("trace").onclick = () => {
   (path.length === LONGEST ? $("again") : $("ask")).focus({ preventScroll: true });
 };
 
-const [, sharedVersion, sharedPath, sharedExtras] = location.hash.match(/^#(\w+)-([LU]+)((?:-doubt|-trace)*)$/) ?? [];
+// The page opens where the house is wrong. "Start again" leaves an empty conversation.
+const [, sharedVersion, sharedPath, sharedExtras] = (location.hash || "#base-LU").match(/^#(\w+)-([LU]+)((?:-doubt|-trace)*)$/) ?? [];
 if (RECORDED[sharedVersion]?.tree[sharedPath]) {
   version = sharedVersion;
   path = sharedPath;
