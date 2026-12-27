@@ -12,12 +12,11 @@ import yaml
 
 try:
     from . import looked
+    from .looked import ago, is_doubt
 except ImportError:  # outside Home Assistant, like looked.py
     import looked
+    from looked import ago, is_doubt
 
-# "Did you really check?" and "How do you know?" are in looked.py, because the lamp needs them too.
-SURE = re.compile(r"\b(?:are )?you (?:really |absolutely |completely |100% )?(?:sure|certain)\b")
-MEMORY = re.compile(r"\b(?:from memory|(?:are|were) you (?:just |only )?(?:remembering|guessing|assuming))\b")
 # With any other word the question may be about something else, like "Did you check the weather?", and the model answers.
 PLAIN_WORDS = looked._words(f"""
     a about absolutely actually again all an and answer any are as assuming at be before both by can certain completely could did do for
@@ -26,12 +25,6 @@ PLAIN_WORDS = looked._words(f"""
     was we were what when with you your yourself 100 s re ve t didn haven aren isn
     {looked.LOOK} {looked.LOOKED} {looked.LOOKING} know known {looked.STATES}""".replace("|", " "))
 OPENINGS = {"door", "garage_door", "opening", "window"}
-
-
-def is_doubt(question):
-    """Is it about how the last answer was made, and not about the house?"""
-    low = looked._plain(question)
-    return bool(looked.about_the_last_answer(question) or SURE.search(low) or MEMORY.search(low))
 
 
 def found(result):
@@ -64,12 +57,6 @@ def called(device):
     if looked._words(name.split()[-1]) & looked.ANY_KIND:
         name = " ".join(w if w.isupper() or not w.isalpha() else w.lower() for w in name.split())
     return f"the {name}"
-
-
-def ago(seconds):
-    unit, size = ("hour", 3600) if seconds >= 5400 else ("minute", 60) if seconds >= 90 else ("second", 1)
-    n = max(round(seconds / size), 1)
-    return f"{n} {unit}{'s' * (n != 1)}"
 
 
 class Record:

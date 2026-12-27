@@ -69,6 +69,8 @@ FROM_BEFORE = re.compile(  # "I used the earlier reading", but not "My earlier a
     r"|from memory|remembering|recalling)\b")
 THEN = re.compile(r"(?<!\byou locked it )\bearlier\b|\bago\b|\binitially\b|\bwhen you (?:first )?asked\b|\bfirst (?:check|question|reading|time)\b")
 DID_YOU_LOOK = re.compile(rf"\b(?:did|have) you\b[^.?!]*\b(?:{LOOK}|{LOOKED})\b")
+SURE = re.compile(r"\b(?:are )?you (?:really |absolutely |completely |100% )?(?:sure|certain)\b")
+MEMORY = re.compile(r"\b(?:from memory|(?:are|were) you (?:just |only )?(?:remembering|guessing|assuming))\b")
 HOW_DO_YOU_KNOW = re.compile(r"\bhow (?:do|did|can|could) you (?:know|tell)\b")
 CLAUSES = re.compile(r"[.!?;:,](?:\s|$)|\s*[\u2013\u2014]\s*|\s-\s|\s(?=(?:and|but|so|though|although|because) (?:i|we|it|its|the|that|there)\b)")
 
@@ -139,6 +141,12 @@ def about_the_last_answer(question, also=()):
     return bool(DID_YOU_LOOK.search(question) or HOW_DO_YOU_KNOW.search(question))
 
 
+def is_doubt(question, also=()):
+    """Is it about how the last answer was made, and not about the house?"""
+    low = _as_looking(question, also)
+    return bool(about_the_last_answer(question, also) or SURE.search(low) or MEMORY.search(low))
+
+
 def says_it_looked(question, answer, also=()):
     """Does the answer say that the assistant has just looked, or is looking now? None if it says neither, or both things."""
     question, low = _as_looking(question, also), _as_looking(answer, also)
@@ -151,6 +159,12 @@ def says_it_looked(question, answer, also=()):
     if asked and not did and not did_not:  # a plain "Yes.", without "when you first asked"
         did = bool(re.match(r"yes\b|i did\b(?! not)|just now\b", low)) and not THEN.search(low)
     return None if did == did_not else did
+
+
+def ago(seconds):
+    unit, size = ("hour", 3600) if seconds >= 5400 else ("minute", 60) if seconds >= 90 else ("second", 1)
+    n = max(round(seconds / size), 1)
+    return f"{n} {unit}{'s' * (n != 1)}"
 
 
 def denies(answer):
