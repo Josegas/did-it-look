@@ -1,4 +1,4 @@
-"""Rebuild the tables of the README from the files in results/.
+"""Rebuild the tables of MEASUREMENTS.md and the README from the files in results/.
 
   python report.py          print the tables
   python report.py --page   also write docs/recorded/long.js, the grids of the demo page
