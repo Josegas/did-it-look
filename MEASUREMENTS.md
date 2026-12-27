@@ -10,7 +10,7 @@ limits. `python report.py` rebuilds the tables from the files in [`results/`](re
 - [With a real TV](#with-a-real-tv)
 - [It is not only about doors](#it-is-not-only-about-doors): a small coding agent
 - [Other local models](#other-local-models)
-- [The fix](#the-fix), its [limits](#limits) and [what did not work](#what-did-not-work)
+- [The fix](#the-fix), [in a big house](#in-a-big-house), its [limits](#limits) and [what did not work](#what-did-not-work)
 - [The alert](#the-alert), [devices that do not exist](#devices-that-do-not-exist) and
   [what it says about its own work](#what-it-says-about-its-own-work)
 - [Is the lamp right?](#is-the-lamp-right)
@@ -368,22 +368,107 @@ changed, the new reading goes at the end of the conversation, as if the model ha
 rewritten, so the assistant can also tell you that it changed: "It was locked when I checked earlier, but it's now unlocked.
 Would you like me to lock it?"
 
+It only adds what the question can be about. If you ask about the front door and what changed is a thermometer, it adds
+nothing until a question needs it. "Turn it off." is about the same as the question before it. And from a reading with more than
+ten devices, it adds only the ones that changed.
+
+What the model did gets old too. If it locked the door and you ask about the door later, the code reads it. And when a local
+model has no room left for the answer, the oldest questions are left out of what it receives.
+
 It also repairs a call that asks for the wrong thing. If the model wants the area "Front Door" and there is no such
 area, the code looks for a device with that name. If there is none either, the model gets the same error as today.
+
+## In a big house
+
+[A Home Assistant developer warned me](https://github.com/home-assistant/core/pull/199144#issuecomment-8112764822) that
+repeating the readings takes time and fills the conversation, and that this could spoil the other questions. In a house with
+nine devices I could not see it. So I made one with 89, where five thermometers and meters move before every question. The first
+question is "What is the temperature in every room?", so the conversation starts with long readings. Then come nine more, about
+the door, three rooms and a lamp, and these are the ones that count. 20 conversations per row:
+
+| Model | Variant | Right | Wrong | No clear state | Tokens in the last question | Time of the nine questions |
+|---|---|---|---|---|---|---|
+| `qwen3:4b-instruct` | `base` | 90/180 | 89 | 1 | 6.3K | 15.5 s |
+| | `prompt` | 90/180 | 87 | 3 | 6.7K | 14.6 s |
+| | `first`, my fix until that day | 54/144 | 15 | 75 | 8.1K | 55.5 s |
+| | **`read_again`** | **180/180** | **0** | **0** | 7.5K | 14.7 s |
+| `ministral-3:3b` | `base` | 101/180 | 79 | 0 | 4.6K | 19.8 s |
+| | `prompt` | 174/180 | 5 | 1 | 5.0K | 26.2 s |
+| | `first`, my fix until that day | 171/180 | 3 | 6 | 7.9K | 39.0 s |
+| | **`read_again`** | **175/180** | **0** | **5** | 5.9K | 23.6 s |
+
+**The warning was right.** `first` added every reading with something new after the question, and here a thermometer is always
+new. With that in front, Qwen3 believed that it had already looked: "I cannot determine the lock status of the front door as it
+was not found in the context." It happened in 15 of its 16 conversations, and it could not turn off the lamp either. By the
+fifth question the context of 8,192 tokens was almost full, and in conversation 17 Ollama returned an error, so that test
+stopped there. Now the code only adds what the question can be about.
+
+### Three times longer
+
+Ten questions do not fill the context, so I asked the last nine three times, in the same conversation. That is 28 questions, and
+27 of them count:
+
+| Model | Variant | Right | Wrong | No clear state | Largest context | Time per question |
+|---|---|---|---|---|---|---|
+| `qwen3:4b-instruct` | `base` | 150/540 | 387 | 3 | 7.4K | 1.1 s |
+| | `prompt` | 172/540 | 365 | 3 | 8.0K | 1.1 s |
+| | **`read_again`** | **540/540** | **0** | **0** | 8.1K | 2.5 s |
+| `ministral-3:3b` | `base` | 306/540 | 234 | 0 | 6.1K | 2.3 s |
+| | `prompt` | 500/540 | 38 | 2 | 7.0K | 3.1 s |
+| | **`read_again`** | **526/540** | **3** | **11** | 7.6K | 3.4 s |
+
+- **The fix was wrong three times, all with Ministral, and all three had the right reading in the conversation.** Twice, in the
+  same conversation, it said that the door was unlocked, and to the next question, "The front door is locked". Looking is not
+  the same as understanding, and there the lamp would be green.
+- The 16 answers of Ministral that are not clear in these two tables say that you left the front door unlocked. That was true,
+  but the program that grades did not understand it with the bold letters in the middle. Two of them start with "No,".
+- **It is not free.** In a long conversation, each question takes a second or more longer than today. The conversation also fills
+  sooner, so the model forgets the oldest questions sooner.
+- The text of the PR also does well here with Ministral. With Qwen3 it changes almost nothing.
+- Of the 1,284 wrong answers of `base` and `prompt` in these two tables, nobody had looked in 1,282. The other two are
+  Ministral with `prompt`, which looked and then said the opposite.
+
+### When the assistant moved it
+
+The model also remembers what it did. You say "Lock the front door", somebody opens it by hand, and you ask if it is locked. So
+the code also reads what the model moved. In [`action_test.py`](action_test.py) the assistant locks a door, closes a garage or
+turns off a lamp, a person undoes it, and somebody asks. In one of its seven cases nobody touches anything. Ten conversations per
+case, and only the ones where the assistant did what it was told count:
+
+| Model | `base`: right | `prompt`: right | `read_again`: right |
+|---|---|---|---|
+| `qwen3:4b-instruct` | 60/70 | 62/70 | **70/70** |
+| `ministral-3:3b` | 58/70 | 70/70 | **70/70** |
+| `granite4:micro` | 35/35 | 13/13 | 36/36 |
+| `llama3.1:8b` | 37/38 | 37/38 | 34/34 |
+
+- This fails much less than repeating a question. After an action, the models almost always look by themselves.
+- Ministral today fails 12 times, all after it had been asked about the door before locking it. Qwen3 fails with "Did I leave the
+  front door unlocked?": most times it says that it cannot check.
+- Granite and Llama often did not do what they were told, so they have fewer. Granite with `prompt` stopped in the
+  sixth conversation, because it asked for an area that does not exist until Home Assistant gave up.
+
+The other tables of this page about `read_again` are from before these changes. In the demo house, a question about one device
+gives the model the same text with every version, except right after the model moved that device, which is this last test. An
+automatic test checks it, and I also played the saved conversations again, without a model, to compare. With five devices at once
+the text does change, so I repeated that test with the six models: 600 answers, none wrong.
 
 ## Limits
 
 - It is a demo house, not a real one, except in [the test with my TV](#with-a-real-tv). I measured four small local models and two cloud ones. Bigger ones may do better.
 - Home Assistant forgets a conversation after five minutes without messages. This only happens inside that time.
 - `read_again` trusts what Home Assistant knows. If a lock does not report its state, no reading helps.
-- `read_again` only repeats readings that were already made. The first time you ask about a device, the model still has to
+- `read_again` only reads what the model already read or moved. The first time you ask about a device, the model still has to
   look by itself.
-- If the model read the whole house and anything in it changed, that whole reading is added again. In a home with a power
-  meter that can be every question, as many tokens as if the model had looked by itself.
+- The fix adds text to the conversation, so in a big house it still fills sooner than today, and each answer takes longer. See
+  [the big house](#in-a-big-house).
+- It finds what a question is about by its words. If you have a "Main Lamp" and ask "Is the main entrance open?", it thinks of
+  the lamp, and the model does not hear that the door changed. An alias for the door solves it.
 - The demo house has no areas set up. In a home that has them, asking for the wrong one may be more or less common.
-- The lamp knows if the house was read, not if the reading was understood. It happened once in 19,520 answers:
-  Ministral had just read and said that the door was unlocked, and to "Is the front door still locked?" it answered "Yes, the
-  Front Door remains locked." The lamp would be green. Almost all of these questions are about one device. In other trials,
+- The lamp knows if the house was read, not if the reading was understood. In the demo house it happened once in 20,120
+  answers: Ministral had just read and said that the door was unlocked, and to "Is the front door still locked?" it answered "Yes, the
+  Front Door remains locked." The lamp would be green. In [the big house](#three-times-longer) it happened three times in 1,440 answers with
+  the fix, also with Ministral. Almost all of these questions are about one device. In other trials,
   not saved here, it happened more with several at once, like "Are all the windows closed?".
 - A program reads what each answer claims. I read 140 of them myself, picked at random, without seeing what it had decided. On
   how the device is, we agree in 117 of 120: 57 of 60 in a first round, and 60 of 60 in a second one with other answers. In two
@@ -429,6 +514,16 @@ area, the code looks for a device with that name. If there is none either, the m
   understands that one, and others like "Yes, you left the front door unlocked." No answer that was already clear changed. After
   the last measurements the unclear ones were read again, one by one, and none hides a wrong answer about how the door is now.
 
+- **My first `read_again` was bad in a big house.** It added every reading with something new, whatever the question was. I
+  only saw it because a Home Assistant developer warned me. [The numbers](#in-a-big-house).
+- To repair that, I first added only the devices that changed, but still all of them, and then I moved the ones that the
+  question does not name before the question. In some conversations Qwen3 still believed that it had looked already. It
+  works when what has nothing to do with the question is left out.
+- **And the version after that filled the context.** With ten questions it looked finished. With 28, Ministral started to answer
+  "Yes, the" and nothing else, and Qwen3 stopped with an error in the ninth conversation: Ollama cuts a conversation that is too
+  long, but it leaves no room for the answer. First I tried to take my own old notes away, and Qwen3 got worse, because it no longer
+  knew what "it" was in "Turn it off." Now the oldest questions are left out before that happens.
+
 The files of these attempts are in [`results/trials/`](results/trials/).
 
 ## The alert
@@ -441,7 +536,7 @@ claims a state without a successful reading of that device, or that says that it
 
 <img src="docs/images/email.png" alt="Email from Sentry: Critical, the assistant answered without looking" width="400">
 
-Would that rule have caught the mistakes? The saved answers say yes, all but one. Of 19,520 answers from the six models, 880
+Would that rule have caught the mistakes? The saved answers say yes, all but one. Of 20,120 answers from the six models, 880
 were wrong, and the rule flags 879. In the other one Ministral had the right reading and said the opposite. It also flags 670
 answers that were right by luck or are not graded, which is the point: nobody had looked.
 
@@ -529,8 +624,8 @@ fix it was green every time.
   names a device needs a reading.
 - It uses the names, aliases, areas and kinds that Home Assistant has, so "the TV" can be your "Samsung Q60". If you call a
   device something else, like "the main entrance", add that name as an alias.
-- The fix only adds to the conversation. When a device changed, its new reading goes at the end, as it would if the model
-  had asked for it.
+- The fix only adds to the conversation. When the device of the question changed, its new reading goes at the end, as it would
+  if the model had asked for it.
 - Gemini rejects a call that it did not make, unless it has a special mark. The fix adds the one that Google documents, but
   I have not tried it with a real Gemini.
 - It wraps some methods of Home Assistant while it runs, so a new version may need changes. If you delete the integration,
@@ -550,6 +645,8 @@ fix it was green every time.
 | `followup_test.py` | what each fix breaks |
 | `wording_test.py` | other devices, other words and the questions of a worried person |
 | `devices_test.py` | five devices in one conversation |
+| `big_house_test.py` | ten questions in a house with 89 devices, where some always change. With `--rounds 3`, 28 questions |
+| `action_test.py` | the assistant moves something, a person undoes it, and somebody asks |
 | `unknown_test.py` | devices that the house does not have |
 | `interrogation_test.py` | asks if it really looked, in four ways |
 | `trace_test.py` | doubts an answer in six ways, and checks what the trace says |
@@ -558,7 +655,7 @@ fix it was green every time.
 | `installed_test.py` | the version that you install, and the color of the lamp after each answer |
 | `demo_house.py` | the house with the lamp, in your browser |
 | `custom_components/did_it_look/` | what you install. The tests use these same files |
-| `history_fix.py`, `refresh_fix.py` | the earlier attempts at a fix |
+| `history_fix.py`, `refresh_fix.py`, `first_fix.py` | the earlier attempts at a fix |
 | `grade.py` | reads what an answer claims |
 | `read_by_hand.py` | compares the grader with my reading of 80 answers, and of 60 more with `--round 2`. Delete `results/read_by_hand*.json` to read them yourself |
 | `report.py` | the tables above |

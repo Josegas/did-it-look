@@ -121,11 +121,11 @@ steps, without asking the model ([`looked.py`](custom_components/did_it_look/loo
 
 **An alert in Sentry.** In a real home nobody tells Sentry if the door is open, so the alert asks something that it can know:
 did the house state something without reading it, or say that it looked when it did not? That is `house.unverified`, and a
-monitor sends an email when there is one. Of 19,520 saved answers 880 were wrong, and the rule catches 879.
+monitor sends an email when there is one. Of 20,120 saved answers 880 were wrong, and the rule catches 879.
 [More about the alert](MEASUREMENTS.md#the-alert).
 
-**A fix.** The code knows what the model read before. Before each answer it reads it again, in about a millisecond, and if
-something changed, it adds the new reading at the end of the conversation
+**A fix.** The code knows what the model read or moved before. Before each answer it reads it again, in about a millisecond, and if
+something that you may be asking about changed, it adds the new reading to the conversation
 ([`read_again.py`](custom_components/did_it_look/read_again.py)). These are 1,350 questions about the front door to the default
 models of the Ollama, OpenAI and Anthropic integrations. I chose hard ones, so this is not how often it fails in a real home:
 
@@ -136,6 +136,10 @@ models of the Ollama, OpenAI and Anthropic integrations. I chose hard ones, so t
 | **With the fix** | **1350/1350** | **0** |
 
 The proposed prompt is enough for Ministral and nearly enough for the cloud models, but not for the default local one.
+A Home Assistant developer warned me that repeating the readings could spoil the other questions. In a house with 89 devices they
+were right: my first version did. In long conversations there, [this one was wrong in 3 of 1,080
+answers](MEASUREMENTS.md#three-times-longer), against 621 today.
+
 [Every table is here](MEASUREMENTS.md), also with [a real TV](MEASUREMENTS.md#with-a-real-tv) that I turned off with the remote.
 
 ## Your own agent
