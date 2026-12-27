@@ -30,13 +30,14 @@ COMPONENT = os.path.join(HERE, "custom_components", "did_it_look")
 sys.path.insert(0, COMPONENT)  # the tests use the same files that you install
 
 import bedrock
+import first_fix
 import history_fix
 import read_again
 import refresh_fix
 import sentry_tracing
 from looked import said, says_it_looked
 
-VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again", "dated")
+VARIANTS = ("base", "prompt", "forget", "expire", "recap", "refresh", "read_again", "first", "dated")
 # The part of each integration that talks to the model
 ENTITY = {"ollama": "OllamaBaseLLMEntity", "openai_conversation": "OpenAIBaseLLMEntity", "anthropic": "AnthropicBaseLLMEntity"}
 OLLAMA = "http://127.0.0.1:11434"
@@ -213,9 +214,9 @@ def _apply(variant, ai):
             history.messages = fix(history.messages)
 
         ollama_entity.OllamaBaseLLMEntity._trim_history = trim_and_fix
-    elif variant in ("refresh", "read_again"):
+    elif variant in ("refresh", "read_again", "first"):
         agent = getattr(importlib.import_module(f"homeassistant.components.{ai}.entity"), ENTITY[ai])
-        fix = refresh_fix if variant == "refresh" else read_again
+        fix = {"refresh": refresh_fix, "first": first_fix}.get(variant, read_again)
         agent._async_handle_chat_log = fix.wrap(agent._async_handle_chat_log)
         ha_llm.GetLiveContextTool.async_call = read_again.wrap_tool(ha_llm.GetLiveContextTool.async_call)
     elif variant == "dated":
