@@ -54,6 +54,16 @@ class Bedrock(unittest.IsolatedAsyncioTestCase):
         self.assertAlmostEqual(bedrock.cost(call), 0.00175)
         self.assertAlmostEqual(bedrock.cost(call | {"cached_input_tokens": 8000}), 0.00083)
 
+    async def test_the_bigger_model_has_its_own_price_and_stops_earlier(self):
+        call = {"input_tokens": 10000, "output_tokens": 1000}
+        self.assertAlmostEqual(bedrock.cost(call, "claude-opus-5-6"), 0.07)
+        self.assertAlmostEqual(bedrock.cost(call | {"cached_input_tokens": 8000}, "claude-opus-5-6"), 0.0316)
+        bedrock.connect("claude-opus-5-6", "key", max_usd=1)
+        self.assertEqual(await self.leave("claude-opus-5-6"), {"model": "global.anthropic.claude-opus-5-6"})
+        bedrock.write_down({"input_tokens": 170000, "output_tokens": 0}, "claude-opus-5-6")  # 0.85 USD, and one call can cost 0.20
+        with self.assertRaises(HomeAssistantError):
+            await self.leave("claude-opus-5-6")
+
     async def test_nothing_leaves_if_the_total_could_pass_the_limit(self):
         bedrock.connect("gpt-6-luna", "key", max_usd=0.02)
         sent = 0
@@ -75,8 +85,8 @@ class Bedrock(unittest.IsolatedAsyncioTestCase):
     async def test_home_assistant_finds_its_model(self):
         bedrock.connect("claude-haiku-5-5", "key", max_usd=1)
         models = [m async for m in await anthropic.AsyncClient(api_key="none").models.list(lifecycle=["active"], timeout=10)]
-        self.assertEqual([m.id for m in models], ["claude-haiku-5-5"])
-        self.assertTrue(models[0].capabilities.thinking.types.adaptive.supported)
+        self.assertEqual([m.id for m in models], ["claude-haiku-5-5", "claude-opus-5-6"])
+        self.assertTrue(all(m.capabilities.thinking.types.adaptive.supported for m in models))
 
     def test_without_a_key_it_stops(self):
         with self.assertRaisesRegex(SystemExit, "Missing BEDROCK_API_KEY"):

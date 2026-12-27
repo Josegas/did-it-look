@@ -38,6 +38,8 @@ resource "aws_iam_user_policy" "two_models" {
           "${local.bedrock}:project/default",
           "arn:aws:bedrock:*::foundation-model/openai.gpt-6-luna",
           "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-5-5",
+          "${local.bedrock}:inference-profile/global.anthropic.claude-opus-5-6",
+          "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-6",
         ]
       },
       {

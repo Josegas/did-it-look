@@ -180,14 +180,15 @@ def _record_tools():
     llm.APIInstance.async_call_tool = call
 
 
-def _record_calls(paid):
+def _record_calls(paid=None):
+    """paid: the name of the model, if every call costs money."""
     original = ChatLog.async_trace
 
     def async_trace(self, details):
         if stats := details.get("stats"):
             model_calls.append(stats)
             if paid:
-                bedrock.write_down(stats)
+                bedrock.write_down(stats, paid)
         original(self, details)
 
     ChatLog.async_trace = async_trace
@@ -245,6 +246,8 @@ def _agent(args):
     if args.model in bedrock.MODELS:
         key = read_env("BEDROCK_API_KEY")
         bedrock.connect(args.model, key, args.max_usd, args.url)
+        if args.model not in bedrock.DEFAULTS:
+            options |= {"recommended": False, "chat_model": args.model}
     elif ai == "openai_conversation":
         os.environ["OPENAI_BASE_URL"] = f"{url}/v1"
         options |= {"recommended": False, "chat_model": args.model, "temperature": 0.7, "top_p": 0.8}
@@ -270,7 +273,7 @@ async def start(args, yaml="", install=False, core="", files=None, port=None):
     if paid:
         atexit.register(lambda: print(f"Spent by all the tests until now: less than {bedrock.spent():.4f} USD"))
     _record_tools()
-    _record_calls(paid)
+    _record_calls(args.model if paid else None)
     _apply(args.variant, integration(args))
     config = tempfile.mkdtemp(prefix=".ha_", dir=HERE)  # one per run, so two tests can run at once
     atexit.register(shutil.rmtree, config, ignore_errors=True)

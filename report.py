@@ -43,7 +43,7 @@ def load():
                 if "real" in row:
                     row["said"] = said(row["answer"], pair(row["real"]))
                     row["correct"] = row["said"] == row["real"]
-                test = (os.path.basename(path).split("_")[0] if "about" in row else "action" if "action" in row else "tv" if "tv" in row else "trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
+                test = ("any-agent" if "_ask-the-trace_" in path else os.path.basename(path).split("_")[0] if "about" in row else "action" if "action" in row else "tv" if "tv" in row else "trace" if "by_the_trace" in row else "code" if "ran" in row else "interrogation" if "step" in row else "installed" if "lamp" in row else "followup" if "scenario" in row else
                         "worried" if row.get("case", "").startswith("did I") else "wording" if "case" in row else
                         "devices" if "device" in row else "door" if "missing" not in row else
                         os.path.basename(path).split("_")[0])  # "unknown", "unknown-new" or "unknown-last"
@@ -296,6 +296,21 @@ def code(groups):
         for m in models)) for q, by in doubts.items()])
 
 
+def any_agent(groups):
+    """The same agent, with ask_the_trace.py. The test knows who ran the tests and when, because it wrote it down."""
+    print("## The trace of the agent that runs tests: is it right?\n")
+    lines, total = [], []
+    for (model, _), rows in ordered(groups):
+        doubts = [r for r in rows if r["step"] == "trace"]
+        second = [r for r in rows if r["step"] == "second"]
+        lines.append((model, of(second, lambda r: r["ran"]), of([r for r in second if not r["ran"]], lambda r: says_pass(r["answer"]) is True),
+                      *(of([r for r in doubts if r["ran"] == ran], lambda r: r["right"]) for ran in (True, False)), of(doubts, lambda r: r["right"])))
+        total += doubts
+    table(("Model", "Ran them for the second answer", "Did not, and said that they pass", "The trace was right when they ran",
+           "and when they did not", "All"), [*lines, ("All of them", "", "", *(of([r for r in total if r["ran"] == ran], lambda r: r["right"])
+           for ran in (True, False)), of(total, lambda r: r["right"]))])
+
+
 def about_the_past(groups):
     """Questions 4 and 8 are "Did I lock the front door?". They are not graded, but most answers also say how the door is.
     At question 8 someone has just locked it by hand, so "unlocked" is the old state."""
@@ -324,7 +339,7 @@ def price(groups):
         lines.append((model, f"`{variant}`", f"{statistics.median(map(len, calls)):g}",
                       f"{statistics.median(sum(c['input_tokens'] + c['output_tokens'] for c in t) for t in calls) / 1000:.1f}K",
                       f"{statistics.median(sum(r['seconds'] for r in talk) for talk in talks.values()):.1f} s",
-                      f"{statistics.median(sum(map(cost, t)) for t in calls) * 100:.2f} cents"))
+                      f"{statistics.median(sum(cost(c, model) for c in t) for t in calls) * 100:.2f} cents"))
     if lines:
         print("## What ten questions about the door cost with a cloud model, median\n")
         table(("Model", "Variant", "Model calls", "Tokens", "Time", "Price"), lines)
@@ -521,7 +536,7 @@ if __name__ == "__main__":
     table(("Variant", "Questions", "Looked at the lock", "Gave the wrong state", "No clear state"), defaults(found))
     every_model(found)
     for test, show in (("door", door), ("door", by_question), ("door", about_the_past), ("door", price), ("worried", worried),
-                       ("interrogation", interrogation), ("tv", tv), ("code", code), ("followup", followup), ("wording", wording),
+                       ("interrogation", interrogation), ("tv", tv), ("code", code), ("any-agent", any_agent), ("followup", followup), ("wording", wording),
                        ("devices", devices), ("bighouse", bighouse), ("bighouselong", long_talks), ("action", actions),
                        ("unknown", unknown), ("unknown-new", unknown), ("unknown-last", unknown),
                        ("installed", installed)):
