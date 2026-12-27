@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 
+import homeassistant.helpers.llm  # noqa: F401  Only for the other tests: it must come before sentry_sdk
 import sentry_sdk
 import sentry_sdk.ai
 from sentry_sdk.transport import Transport
