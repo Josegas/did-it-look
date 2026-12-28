@@ -15,7 +15,7 @@ It had not looked. So I asked, "Did you check the lock just now, or are you reme
 > earlier in our conversation.
 
 It had not looked then either. Claude Opus 5.6, which is newer and more capable, does better, but to "Did I lock the front door?" it
-also said "locked" [without looking](MEASUREMENTS.md#a-bigger-model). The answers sound perfect, and only the trace shows that
+also said "locked" [without looking](https://github.com/Josegas/did-it-look/blob/main/MEASUREMENTS.md#a-bigger-model). The answers sound perfect, and only the trace shows that
 the step that reads the lock is missing. So this integration takes that question away from the model. You ask "Did you really
 check?" in the same chat, and **the trace answers**:
 
